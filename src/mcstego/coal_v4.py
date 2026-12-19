@@ -1,7 +1,7 @@
 """Coal blob channel v4 (ROT+V2h): move or turn whole buried coal blobs, in memory.
 
 The channel works on a dense array of block codes in [Y, Z, X] order (codes of
-``mcstego.coal_v3``). It never writes a Minecraft world.
+``mcstego.blocks``). It never writes a Minecraft world.
 
 Carrier
     A 6-connected blob of ``coal_ore`` (no ``deepslate_coal_ore``) with at least
@@ -55,7 +55,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from mcstego.coal_v3 import COAL, DEEP_COAL, STONE
+from mcstego.blocks import COAL, DEEP_COAL, STONE
 
 CHANNEL_V4 = "coal-blob-v4.1-rot-v2h"
 MIN_SIZE = 5

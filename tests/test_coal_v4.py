@@ -4,7 +4,7 @@ from itertools import product
 try:
     import numpy as np
 
-    from mcstego import coal_v3 as v3
+    from mcstego import blocks as blk
     from mcstego import coal_v4 as v4
 except ModuleNotFoundError as exc:
     if exc.name != "numpy":
@@ -32,17 +32,17 @@ def ore_blob(a, rng, centre, size=17):
         c = p0 + (p1 - p0) * f
         r = ((np.sin(np.pi * f) + 1) * rng.random() * size / 16 + 1) / 2
         inside = (((grid - c) / r) ** 2).sum(-1) < 1
-        view[inside & (view == v3.STONE)] = v3.COAL
+        view[inside & (view == blk.STONE)] = blk.COAL
 
 
 def synthetic(seed=0, blobs=260, size=96, height=48):
     rng = np.random.default_rng(seed)
-    a = np.full((height, size, size), v3.STONE, dtype=np.uint8)
+    a = np.full((height, size, size), blk.STONE, dtype=np.uint8)
     for _ in range(blobs):
         ore_blob(a, rng, rng.integers(3, (height - 3, size - 3, size - 3)))
-    a[20:23, 5:12, 5:12] = v3.AIR_CODE  # a small cave
-    a[30:32, 30:36, 2:8] = v3.WATER
-    a[2:6, 2:10, 30:40][a[2:6, 2:10, 30:40] == v3.STONE] = v3.GRANITE
+    a[20:23, 5:12, 5:12] = blk.AIR_CODE  # a small cave
+    a[30:32, 30:36, 2:8] = blk.WATER
+    a[2:6, 2:10, 30:40][a[2:6, 2:10, 30:40] == blk.STONE] = blk.GRANITE
     return a
 
 
@@ -71,21 +71,21 @@ class CoalV4Test(unittest.TestCase):
         self.assertGreater(rep.moved_blobs, 0)
         self.assertEqual(order_sig(self.a), order_sig(b))
         # same coal count in every Y layer (blobs keep their Y and shape)
-        np.testing.assert_array_equal((self.a == v3.COAL).sum((1, 2)), (b == v3.COAL).sum((1, 2)))
+        np.testing.assert_array_equal((self.a == blk.COAL).sum((1, 2)), (b == blk.COAL).sum((1, 2)))
 
     def test_changes_are_coal_stone_only_and_new_shells_are_stone(self):
         b, rep = v4.embed(self.a, ORIGIN, KEY, b"MCStego")
         diff = v4.changed_cells(self.a, b)
         self.assertEqual(len(diff), rep.changed_blocks)
         for old, new in rep.changes:
-            self.assertTrue(np.all(b[tuple(new.T)] == v3.COAL))
+            self.assertTrue(np.all(b[tuple(new.T)] == blk.COAL))
             shell = v4._shell(new, b.shape)
-            self.assertTrue(all(b[c] == v3.STONE for c in shell))
+            self.assertTrue(all(b[c] == blk.STONE for c in shell))
             # every changed cell and its face neighbours were stone or coal in the cover
             for c in map(tuple, np.concatenate([old, new])):
                 for d in v4.FACES:
                     n = tuple(np.add(c, d))
-                    self.assertIn(int(self.a[n]), (v3.STONE, v3.COAL))
+                    self.assertIn(int(self.a[n]), (blk.STONE, blk.COAL))
 
     def test_wrong_key_and_plain_cover_fail(self):
         b, _ = v4.embed(self.a, ORIGIN, KEY, b"secret")
@@ -109,36 +109,36 @@ class CoalV4Test(unittest.TestCase):
                 self.assertEqual(sorted(s[:, 0]), sorted(cells[:, 0]))  # Y unchanged
 
     def test_non_carriers(self):
-        a = np.full((20, 24, 24), v3.STONE, dtype=np.uint8)
+        a = np.full((20, 24, 24), blk.STONE, dtype=np.uint8)
         blob = [(10, 10, 10), (10, 10, 11), (10, 11, 10), (11, 10, 10), (10, 10, 12), (10, 12, 10)]
         for c in blob:
-            a[c] = v3.COAL
+            a[c] = blk.COAL
         self.assertEqual(len(v4.carriers(a, KEY)), 1)
-        b = a.copy(); b[9, 10, 10] = v3.GRANITE  # foreign block in the shell
+        b = a.copy(); b[9, 10, 10] = blk.GRANITE  # foreign block in the shell
         self.assertEqual(v4.carriers(b, KEY), [])
-        b = a.copy(); b[10, 10, 10] = v3.DEEP_COAL  # deepslate ore in the blob
+        b = a.copy(); b[10, 10, 10] = blk.DEEP_COAL  # deepslate ore in the blob
         self.assertEqual(v4.carriers(b, KEY), [])
-        b = a.copy(); b[(10, 10, 10)] = v3.STONE; b[(10, 10, 11)] = v3.STONE  # too small / split
+        b = a.copy(); b[(10, 10, 10)] = blk.STONE; b[(10, 10, 11)] = blk.STONE  # too small / split
         self.assertEqual(v4.carriers(b, KEY), [])
         b = np.roll(a, -9, axis=2)  # now x = 1..3: inside the margin of 2
         self.assertEqual(v4.carriers(b, KEY), [])
         # two copies of the same shape: both excluded
         b = a.copy()
         for y, z, x in blob:
-            b[y, z, x + 7] = v3.COAL
+            b[y, z, x + 7] = blk.COAL
         self.assertEqual(v4.carriers(b, KEY), [])
 
     def test_clearance_rule(self):
-        a = np.full((20, 24, 24), v3.STONE, dtype=np.uint8)
+        a = np.full((20, 24, 24), blk.STONE, dtype=np.uint8)
         blob = [(10, 10, 10), (10, 10, 11), (10, 11, 10), (11, 10, 10), (10, 10, 12), (10, 12, 10)]
         for c in blob:
-            a[c] = v3.COAL
+            a[c] = blk.COAL
         for other, ok in (((11, 11, 11), False),   # corner contact
                           ((10, 10, 14), False),   # one-block gap along X
                           ((12, 12, 12), False),   # Chebyshev distance 2
                           ((10, 10, 15), True)):   # distance 3: fine
             with self.subTest(other=other):
-                b = a.copy(); b[other] = v3.COAL
+                b = a.copy(); b[other] = blk.COAL
                 self.assertEqual(len(v4.carriers(b, KEY)), int(ok))
 
     def test_moved_blobs_keep_clearance(self):

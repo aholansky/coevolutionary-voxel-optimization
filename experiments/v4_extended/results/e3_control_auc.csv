@@ -1,0 +1,21 @@
+size,payload,test,n_pos,n_neg,auc,lo,hi
+S128h,8 B,post vs b5 (dotychczasowy E3),7275,37698,0.653,0.642,0.661
+S128h,8 B,post vs nośniki,7275,28375,0.575,0.564,0.583
+S128h,8 B,"pre vs nośniki (kontrola, bez zmiany)",7275,28375,0.57,0.561,0.579
+S128h,8 B,post vs pre (ślad ruchu),7275,7275,0.504,0.499,0.509
+S128h,8 B,"post vs pre, tylko kontekst",7275,7275,0.5,0.497,0.505
+S128h,MAXFIT,post vs b5 (dotychczasowy E3),20984,37698,0.609,0.6,0.618
+S128h,MAXFIT,post vs nośniki,20984,28375,0.517,0.513,0.521
+S128h,MAXFIT,"pre vs nośniki (kontrola, bez zmiany)",20984,28375,0.509,0.506,0.511
+S128h,MAXFIT,post vs pre (ślad ruchu),20984,20984,0.504,0.499,0.509
+S128h,MAXFIT,"post vs pre, tylko kontekst",20984,20984,0.504,0.498,0.509
+S128,8 B,post vs b5 (dotychczasowy E3),3644,18078,0.604,0.589,0.62
+S128,8 B,post vs nośniki,3644,15037,0.547,0.524,0.566
+S128,8 B,"pre vs nośniki (kontrola, bez zmiany)",3644,15037,0.542,0.521,0.563
+S128,8 B,post vs pre (ślad ruchu),3644,3644,0.498,0.489,0.509
+S128,8 B,"post vs pre, tylko kontekst",3644,3644,0.497,0.486,0.511
+S128,MAXFIT,post vs b5 (dotychczasowy E3),10869,18078,0.578,0.573,0.583
+S128,MAXFIT,post vs nośniki,10869,15037,0.513,0.51,0.518
+S128,MAXFIT,"pre vs nośniki (kontrola, bez zmiany)",10869,15037,0.507,0.504,0.51
+S128,MAXFIT,post vs pre (ślad ruchu),10869,10869,0.507,0.503,0.511
+S128,MAXFIT,"post vs pre, tylko kontekst",10869,10869,0.509,0.505,0.513

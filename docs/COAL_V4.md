@@ -2,7 +2,7 @@
 
 Moduł `src/mcstego/coal_v4.py` realizuje metodę ROT+V2h, zwycięzcę rundy 2 porównania metod ukrywania. Kanał ma identyfikator `coal-blob-v4.1-rot-v2h` (wersja v4.1; zmiany względem v4.0 opisuje sekcja „v4.1” niżej). B0, v1, v2 i v3.1 zostają bez zmian, więc wcześniejsze wyniki da się odtworzyć.
 
-Podobnie jak v3.1, kanał działa w pamięci na tablicy kodów bloków w kolejności osi [Y, Z, X] (kody z `mcstego.coal_v3`) i nie zapisuje świata Minecrafta.
+Kanał działa w pamięci na tablicy kodów bloków w kolejności osi [Y, Z, X] (kody z `mcstego.blocks`) i nie zapisuje świata Minecrafta. Poprzednie kanały (B0 w `src/`, v1–v3.1 w `archive/`) pozostają bez zmian, więc wcześniejsze wyniki da się odtworzyć.
 
 ## Jak to działa
 
@@ -51,7 +51,7 @@ $env:PYTHONPATH = "src"
 .\.venv\Scripts\python.exe -m unittest tests.test_coal_v4 -v
 ```
 
-Pilot na zrzuconych światach (`runs/v4-extended/cache/*.npz`, tworzone przez `runs/v4-extended/dump_codes128.py`):
+Pilot na zrzuconych światach (`runs/v4-extended/cache/*.npz`, tworzone przez `scripts/dump_codes128.py`):
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\v4_pilot.py --height 128 --side 128 --bytes 0
@@ -74,9 +74,23 @@ py -3 scripts\worldgen_extended.py generate
 py -3 scripts\worldgen_extended.py verify
 ```
 
-## Wyniki rozszerzonego testu (30 światów, 4860 obszarów)
+## Zmiany v4.1 i wyniki (obecna wersja)
 
-Pełny opis jest w raporcie „MCStego v4 (ROT+V2h) — wdrożenie i rozszerzony test na 30 światach”, a tabele w `runs/v4-extended/`.
+Zmiany względem v4.0:
+
+- reguła odstępu 2 (`CLEARANCE = 2`) przed ruchem i po nim; zbiór nośników pozostaje niezmienny;
+- krótsza ramka (varint długości, 24 bity narzutu);
+- 13 testów jednostkowych (nowe: reguła odstępu, odstęp po ruchu, kodowanie długości).
+
+Wyniki na tych samych 30 światach (`experiments/v4_extended/results/v41_*`):
+
+- **Poprawność.** 15 366 osadzeń: wszystkie odczytane poprawnie, nośniki niezmienne, tylko `coal_ore` ↔ `stone`, 0 bloków przy powietrzu lub wodzie. Zły klucz odrzucony w 15 365 z 15 366 przypadków; jeden przypadek to kolizja CRC-16 (16 losowych bajtów z pasującą sumą, nonce 5), czego należy się spodziewać z częstością około 16·2⁻¹⁶ na odczyt. Silniejszy znacznik (np. 32-bitowy HMAC) to otwarta opcja (`docs/PRZEGLAD_KODU.md`, punkt 1).
+- **Pojemność (MAXFIT, k1).** 128×128×128: 10,2 B (mediana 7 B); 128×64×128: 4,7 B; 64³: 0,1 B (w 93% obszarów nic się nie mieści). Około 9,6–10,4 zmienionego bloku na bit.
+- **Wykrywalność (AUC).** E1 LR 0,507–0,514 (w v4.0 0,52–0,54); nierównowaga układów „węgiel–kamień–węgiel” spadła z −0,28 do 0,00. E2 i E4: 0,500. E3 względem naturalnych nośników metody: 0,504–0,589 (najwyżej przy 128×128×128 i 8 B, prawdopodobnie efekt doboru tanich skupisk, niesprawdzony dla v4.1).
+
+## Wyniki v4.0 (30 światów, 4860 obszarów; dla porównania)
+
+Tabele: `experiments/v4_extended/results/ext30_*`. Opis testu: `experiments/v4_extended/README.md`.
 
 - **Poprawność.** Wszystkie 16 516 osadzeń, które się zmieściły, zostały odczytane poprawnie. Każde zostało odrzucone przy złym kluczu, nie zmieniło zbioru ani kolejności nośników i zmieniło tylko `coal_ore` ↔ `stone`. Żaden zmieniony blok nie leżał przy powietrzu ani wodzie.
 - **Pojemność (MAXFIT, klucz k1).** Średnio na obszar:
@@ -89,17 +103,3 @@ Pełny opis jest w raporcie „MCStego v4 (ROT+V2h) — wdrożenie i rozszerzony
   - Gracz E2 i statystyk E4: 0,500.
   - Analityk E1: 0,50–0,54. Słaby sygnał daje ubywanie układów „węgiel–kamień–węgiel”; kandydat do poprawki w v4.1.
   - X-ray E3 przy właściwej grupie porównawczej: 0,51–0,58. Porównanie „to samo skupisko przed ruchem i po nim” daje 0,50.
-
-## v4.1 (zatwierdzone 2026-12-19)
-
-Zmiany względem v4.0:
-
-- reguła odstępu 2 (`CLEARANCE = 2`) przed ruchem i po nim; zbiór nośników pozostaje niezmienny;
-- krótsza ramka (varint długości, 24 bity narzutu);
-- 13 testów jednostkowych (nowe: reguła odstępu, odstęp po ruchu, kodowanie długości).
-
-Wyniki na tych samych 30 światach (`runs/v4-extended/v41_*`):
-
-- **Poprawność.** 15 366 osadzeń: wszystkie odczytane poprawnie, nośniki niezmienne, tylko `coal_ore` ↔ `stone`, 0 bloków przy powietrzu lub wodzie. Zły klucz odrzucony w 15 365 z 15 366 przypadków; jeden przypadek to kolizja CRC-16 (16 losowych bajtów z pasującą sumą, nonce 5), czego należy się spodziewać z częstością około 16·2⁻¹⁶ na odczyt. Silniejszy znacznik (np. 32-bitowy HMAC) to otwarta opcja.
-- **Pojemność (MAXFIT, k1).** 128×128×128: 10,2 B (mediana 7 B); 128×64×128: 4,7 B; 64³: 0,1 B (w 93% obszarów nic się nie mieści). Około 9,6–10,4 zmienionego bloku na bit.
-- **Wykrywalność (AUC).** E1 LR 0,507–0,514 (w v4.0 0,52–0,54); nierównowaga układów „węgiel–kamień–węgiel” spadła z −0,28 do 0,00. E2 i E4: 0,500. E3 względem naturalnych nośników metody: 0,504–0,589 (najwyżej przy 128×128×128 i 8 B, prawdopodobnie efekt doboru tanich skupisk, niesprawdzony dla v4.1).
