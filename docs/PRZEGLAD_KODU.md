@@ -6,7 +6,7 @@ Punkty są uporządkowane od najważniejszego. „Poprawione” oznacza zmianę 
 
 ## Kanał coal_v4
 
-1. **CRC-16 jest za słabe jako jedyny test poprawności ramki (do decyzji).**
+1. **CRC-16 jako jedyny test poprawności ramki (decyzja 2026-12-19: zostaje; ryzyko opisane jako ograniczenie metody).**
    - Odbiorca próbuje nonce'ów po kolei i bierze pierwszą ramkę ze zgodnym CRC. Każda próba z niewłaściwym nonce'em lub kluczem przechodzi z prawdopodobieństwem około 2⁻¹⁶.
    - Skutek 1, zły klucz: około 16·2⁻¹⁶ ≈ 1/4000 odczytów zwraca losowe bajty zamiast błędu. W teście v4.1 zdarzyło się to 1 raz na 15 366 (oczekiwane co najwyżej około 3,8).
    - Skutek 2, właściwy klucz: nonce'y mniejsze od wybranego są sprawdzane wcześniej. Średni wybrany nonce to 7,5, więc szansa, że odbiorca z dobrym kluczem dostanie śmieci, wynosi do około 1,1·10⁻⁴ na wiadomość (w teście: 0 przypadków na 15 366, oczekiwane co najwyżej około 1,8).

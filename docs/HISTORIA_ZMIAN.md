@@ -73,6 +73,6 @@ Wszystkie światy to Minecraft Java 1.21.5 z zamrożonego toolchainu (`docs/WORL
 
 ## Otwarte sprawy
 
-- Siła sumy kontrolnej ramki: patrz `docs/PRZEGLAD_KODU.md`, punkt 1.
+- Suma kontrolna ramki: zostaje CRC-16 (decyzja 2026-12-19). Ograniczenie: zły klucz daje losowe bajty w około 1 na 4000 odczytów, a dobry klucz błędny odczyt w do około 1 na 10 000 wiadomości (`docs/PRZEGLAD_KODU.md`, punkt 1).
 - Kontrola E3 dla v4.1 przy krótkich wiadomościach.
 - Wybór rozmiaru obszaru i funkcji kosztu, a potem porównanie algorytmów wyboru (greedy, beam, PPO, ewolucyjny) na kanale v4.1.
