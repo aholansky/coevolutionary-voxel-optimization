@@ -1,0 +1,94 @@
+{
+  "cohort_id": "pilot-mc-1.21.5-v1",
+  "purpose": "extra worlds for measuring hiding methods; not train/validation/test",
+  "registry_created_at": "2026-12-19T18:39:09Z",
+  "schema_version": 1,
+  "seed_generation": {
+    "algorithm": "OS CSPRNG via Python secrets.randbits(64)",
+    "post_selection": "reject zero, duplicates and train/validation seeds only",
+    "worlds_inspected_before_split": false
+  },
+  "split": "extended",
+  "worlds": [
+    {
+      "id": "extended-001",
+      "seed": 4372255279250175612
+    },
+    {
+      "id": "extended-002",
+      "seed": 1660306423473996780
+    },
+    {
+      "id": "extended-003",
+      "seed": 2374560403048484391
+    },
+    {
+      "id": "extended-004",
+      "seed": 6261538741759661389
+    },
+    {
+      "id": "extended-005",
+      "seed": 2601460566934339419
+    },
+    {
+      "id": "extended-006",
+      "seed": -5822187918240567678
+    },
+    {
+      "id": "extended-007",
+      "seed": 8460655407878555103
+    },
+    {
+      "id": "extended-008",
+      "seed": -8612727295306283696
+    },
+    {
+      "id": "extended-009",
+      "seed": 4361122360531525832
+    },
+    {
+      "id": "extended-010",
+      "seed": 3698174296812998948
+    },
+    {
+      "id": "extended-011",
+      "seed": -3863774877347445248
+    },
+    {
+      "id": "extended-012",
+      "seed": 2259729401707825526
+    },
+    {
+      "id": "extended-013",
+      "seed": -302284879556509056
+    },
+    {
+      "id": "extended-014",
+      "seed": 1685404799039935126
+    },
+    {
+      "id": "extended-015",
+      "seed": 952390158903384745
+    },
+    {
+      "id": "extended-016",
+      "seed": -4837073220862245178
+    },
+    {
+      "id": "extended-017",
+      "seed": -5868500199711105026
+    },
+    {
+      "id": "extended-018",
+      "seed": 4668757045196442851
+    },
+    {
+      "id": "extended-019",
+      "seed": -7061475147134269222
+    },
+    {
+      "id": "extended-020",
+      "seed": 8286133047741248454
+    }
+  ]
+}

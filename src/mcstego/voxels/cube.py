@@ -78,7 +78,7 @@ def verify_world_source(world_path: str | Path) -> dict[str, Any]:
         raise VoxelFormatError("World manifest contains no valid world_id")
     if not isinstance(manifest.get("cohort_id"), str) or not manifest["cohort_id"]:
         raise VoxelFormatError("World manifest contains no valid cohort_id")
-    if manifest.get("split") not in {"train", "validation", "test"}:
+    if manifest.get("split") not in {"train", "validation", "test", "extended"}:
         raise VoxelFormatError("World manifest contains an invalid split")
     if isinstance(manifest.get("seed"), bool) or not isinstance(manifest.get("seed"), int):
         raise VoxelFormatError("World manifest contains no valid seed")

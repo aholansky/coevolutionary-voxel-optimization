@@ -21,3 +21,6 @@ injection_log.json
 
 # Zamrożone dane wejściowe B0 są wersjonowane celowo
 !data/legacy/ore_distribution.json
+
+# Archiwum surowych swiatow (duzy plik, nie do repozytorium)
+worlds.zip
