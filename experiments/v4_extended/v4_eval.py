@@ -50,9 +50,15 @@ def xray(B, pay, negatives="carrier"):
     return dict(n_blobs=len(pos), **_auc(y, s, d.world.to_numpy()))
 
 
-def detection(R, B):
+def detection(R, B, sizes=None):
+    """AUC of E1-E4 per region size. ``sizes``: the sizes the run must contain (V4_SIZES)."""
+    found = sorted(R["size"].unique())
+    sizes = sizes or found
+    missing = [s for s in sizes if s not in found]
+    if missing:
+        raise SystemExit(f"no region rows for size(s) {missing}; sizes in the data: {found}")
     out = []
-    for size in ["S128h", "S128", "S64"]:
+    for size in sizes:
         r, b = R[R["size"] == size], B[B["rsize"] == size]
         for pay in (8, 0):
             ok = r[(r.method == "v4") & (r.payload == pay)]
@@ -122,4 +128,5 @@ if __name__ == "__main__":
     q, w, m = capacity(C)
     q.to_csv(p + "_capacity.csv", index=False); w.to_csv(p + "_capacity_by_world.csv", index=False)
     m.to_csv(p + "_capacity_regions.csv", index=False)
-    detection(R, B).to_csv(p + "_detection.csv", index=False)
+    expected = os.environ.get("V4_SIZES", "").split() or None
+    detection(R, B, expected).to_csv(p + "_detection.csv", index=False)

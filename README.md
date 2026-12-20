@@ -5,10 +5,11 @@ Repozytorium pracy magisterskiej. Projekt rozwija kod z pracy inżynierskiej (or
 ## Stan obecny
 
 - **Kanał ukrywania: v4.1 (ROT+V2h)**, `src/mcstego/coal_v4.py`. Całe zakopane skupisko węgla jest przesuwane o 1 blok w poziomie albo obracane lub odbijane względem osi pionowej; każde skupisko niesie do 3 bitów. Opis: `docs/COAL_V4.md`.
-- **Wyniki na 30 światach**: wszystkie 15 366 wiadomości odczytane poprawnie; żaden z pięciu oceniających nie odróżnia obszarów z wiadomością (AUC 0,48–0,59). Szczegóły i tabele: `experiments/v4_extended/`.
+- **Wyniki na 30 światach**: wszystkie 15 366 wiadomości odczytane poprawnie. Oceniający uczeni na cechach obszaru (E1) osiągają AUC 0,48–0,52; dla 256×64×256 i MAXFIT regresja logistyczna ma 0,516 z przedziałem 0,507–0,525, czyli mały, ale mierzalny sygnał. E2 i E4 (0,500) potwierdzają, że kanał zachowuje liczbę węgla na każdym Y i nie zostawia artefaktów, ale z definicji nie są niezależnymi detektorami. E3 (do 0,59) mierzy głównie to, które skupiska planer wybiera, a nie ślad ruchu. Szczegóły i tabele: `experiments/v4_extended/`.
 - **Baseline B0** z pracy inżynierskiej: `src/mcstego/strategies/b0.py`, test zapisu w prawdziwym świecie: `docs/B0_ROUNDTRIP.md`.
 - **Jak do tego doszło**: `docs/HISTORIA_ZMIAN.md` (od B0 przez kanały parzystości, pary węgla i porównanie 14 metod do v4.1, z pomiarami).
 - **Przegląd kodu i otwarte sprawy**: `docs/PRZEGLAD_KODU.md`.
+- **Protokół porównania algorytmów** (obszar, funkcja kosztu, zbiór testowy, miary): `docs/PROTOKOL.md`.
 
 ## Układ repozytorium
 
@@ -24,7 +25,8 @@ src/mcstego/
   voxels/           odczyt Anvil (tylko do odczytu) i kostki MCVX
 scripts/            uruchamialne narzędzia (generacja światów, import, B0, pilot v4, zrzut kodów)
 experiments/
-  v4_extended/      rozszerzony test v4 na 30 światach: skrypty, oceniający E1–E5, tabele wyników
+  v4_extended/      rozszerzony test v4 na 30 światach: skrypty, oceniający E1–E4, miary kosztu, tabele wyników
+  protokol/         pomiary według docs/PROTOKOL.md: tabela prób i wspólny przebieg dla planerów
 tests/              testy bieżącego kodu (bez Minecrafta)
 docs/               dokumentacja bieżącej wersji, historia zmian, przegląd kodu
 archive/            poprzednie wersje kanału i eksperymenty porównawcze (patrz archive/README.md)

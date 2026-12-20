@@ -34,6 +34,46 @@
     {
       "id": "test-003",
       "commitment_sha256": "631339b051377e4c3e680243fc8f1591dc935f2cd4f76c2a51aeb1837b7046c5"
+    },
+    {
+      "id": "test-004",
+      "commitment_sha256": "68d803e02b1c285c8c9baa5ae8507e00c5523a7a965672e3b8d2baff897074f7"
+    },
+    {
+      "id": "test-005",
+      "commitment_sha256": "db71d1c898566c305cae8153fae0759799a3aa233523b11f1e0531244bf59c28"
+    },
+    {
+      "id": "test-006",
+      "commitment_sha256": "412f9ce54dc104d244e1e6d241c1172620bdd4f0278be93c65c4a770f8f85f6f"
+    },
+    {
+      "id": "test-007",
+      "commitment_sha256": "1528d05179029044343a66c431234ae6eb5633147240cc116842f43fa6ac24a4"
+    },
+    {
+      "id": "test-008",
+      "commitment_sha256": "0d76644cb66a0dd4ed3fcc4ce15484ab278d4f48e65b72845bdecfb6e90880c6"
+    },
+    {
+      "id": "test-009",
+      "commitment_sha256": "df1eab5155041555b18de47b72ce3c8db171d8f857c2a37e6432f527d7f0d58d"
+    },
+    {
+      "id": "test-010",
+      "commitment_sha256": "058aa60b129c7393261d2f728065e2fcb0dc8c404cf9684afca9a7b89aee59f9"
+    },
+    {
+      "id": "test-011",
+      "commitment_sha256": "361987c4533c97e3321d48b0e06543b0d562a3e54f6ac4025e5d20671e66e969"
+    },
+    {
+      "id": "test-012",
+      "commitment_sha256": "3d50c2b0ec28b96d394518316fb47b5983b8a10f7fdfaefbbc0c1e7af04d9e16"
+    },
+    {
+      "id": "test-013",
+      "commitment_sha256": "4b46088278479888bbf29f7933780eb6bc3410f962891d68dea09b4b20e4b62a"
     }
   ]
 }

@@ -1,6 +1,6 @@
 """Why does the x-ray evaluator E3 score above 0.5 on the real v4 coder?
 
-For each region (stride 128, sizes S128h and S128, all 30 worlds) and key k1 it embeds
+For each region (stride 128, sizes from V4_SIZES as in v4_extended.py, all 30 worlds) and key k1 it embeds
 8 B and MAXFIT messages and stores per-blob features for
   carrier : every natural v4 carrier of the cover (unique shape, buried) - the right negatives
   b5      : every natural buried blob >= 5 (the negatives E3 used so far, includes repeated shapes)
@@ -67,7 +67,9 @@ def _is_shift(old, new):
 
 if __name__ == "__main__":
     from multiprocessing import Pool
-    U = [(w, s, z, x) for w in WORLDS for s in ("S128h", "S128") for z in range(0, 512, 128) for x in range(0, 512, 128)]
+    # stride 128 for every size; V4_SIZES as in v4_extended.py (v4.0 control: V4_SIZES="S128h S128")
+    U = [(w, s, z, x) for w in WORLDS for s, (_, side, _) in ve.SIZES.items()
+         for z in range(0, 512 - side + 1, 128) for x in range(0, 512 - side + 1, 128)]
     out = []
     with Pool(4) as p:
         for r in p.imap(run, U, chunksize=1):

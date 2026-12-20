@@ -19,7 +19,7 @@ class WorldgenConfigTests(unittest.TestCase):
         self.assertEqual(config.toolchain.fabric_loader_version, "0.16.10")
         self.assertEqual(config.toolchain.fabric_api_version, "0.119.5+1.21.5")
         self.assertEqual(config.toolchain.chunky_version, "1.4.36")
-        self.assertEqual(config.split_counts, {"train": 8, "validation": 2, "test": 3})
+        self.assertEqual(config.split_counts, {"train": 8, "validation": 2, "test": 13})
         self.assertEqual(config.bounds, ChunkBounds(-16, 15, -16, 15))
         self.assertEqual(config.bounds.expected_chunks, 1024)
         self.assertEqual(

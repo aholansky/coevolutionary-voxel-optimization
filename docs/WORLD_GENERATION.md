@@ -13,7 +13,7 @@
 | Generator | `minecraft:normal`, struktury włączone |
 | Docelowy obszar | chunki X=-16…15, Z=-16…15 |
 | Rozmiar analityczny | 32 × 32 = 1024 chunki na świat |
-| Splity | 8 train / 2 validation / 3 sealed test |
+| Splity | 8 train / 2 validation / 13 sealed test (3 + 10 dodanych 2026-12-20) |
 
 Wersje wynikają z ciągłości z inżynierką. Fabric oficjalnie wskazywał Loader 0.16.10 dla Minecrafta 1.21.5, a wydanie Chunky 1.4.36 jest oznaczone jako zgodne z 1.21.5/Fabric:
 
@@ -32,9 +32,9 @@ Jednostką podziału jest **seed świata**, nie chunk ani kostka 3D. Chunków z 
 - `validation`: wybór hiperparametrów, rewardu i checkpointu;
 - `test`: jeden końcowy pomiar po zamrożeniu całej metody.
 
-`config/seeds.public.json` zawiera jawne seedy train/validation. Dla testu zawiera tylko trzy zobowiązania SHA-256. Właściwe seedy i losowe nonce są w osobnym pliku. Kod sprawdza zobowiązania przed odblokowaniem testu.
+`config/seeds.public.json` zawiera jawne seedy train/validation. Dla testu zawiera tylko zobowiązania SHA-256 (13). Właściwe seedy i losowe nonce są w osobnym pliku. Kod sprawdza zobowiązania przed odblokowaniem testu.
 
-Wszystkie 13 wartości wylosowano z systemowego CSPRNG jako liczby signed 64-bit. Odrzucono wyłącznie zero i duplikaty; światów nie oglądano przed przydzieleniem do splitów, więc nie występuje ręczny dobór „ciekawych” seedów.
+Pierwsze 13 wartości (train, validation, `test-001..003`) wylosowano z systemowego CSPRNG jako liczby signed 64-bit. Dziesięć kolejnych seedów testowych (`test-004..013`) dodał w ten sam sposób `scripts/add_test_commitments.py`, odrzucając także seedy światów `extended`; jego plik prywatny trzeba dołączyć do pliku prywatnego `test-001..003` przed odblokowaniem testu. Odrzucono wyłącznie zero i duplikaty; światów nie oglądano przed przydzieleniem do splitów, więc nie występuje ręczny dobór „ciekawych” seedów.
 
 Pliku prywatnego nie należy umieszczać w repozytorium, katalogu treningowym, logach ani przekazywać procesowi RL. Sam fakt, że badacz może go przechowywać, nie jest przeciekiem — istotne jest, że żaden etap projektowania lub uczenia nie korzysta ze światów testowych.
 

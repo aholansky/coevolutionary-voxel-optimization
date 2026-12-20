@@ -1,5 +1,7 @@
+import os
 import unittest
 from itertools import product
+from pathlib import Path
 
 try:
     import numpy as np
@@ -182,6 +184,95 @@ class CoalV4Test(unittest.TestCase):
 
     def test_crc16_ccitt_false_check_value(self):
         self.assertEqual(v4.crc16(b"123456789"), 0x29B1)
+
+    def test_states_are_distinct_and_differ_from_the_blob(self):
+        for cells in self.car:
+            keys = [frozenset(map(tuple, s)) for s in v4.states(cells)]
+            self.assertEqual(len(keys), len(set(keys)))
+            self.assertNotIn(frozenset(map(tuple, cells)), keys)
+
+    def test_branch_and_bound_is_exact_on_small_instances(self):
+        rng = np.random.default_rng(5)
+        for _ in range(60):
+            n, m = int(rng.integers(2, 6)), int(rng.integers(1, 4))
+            target = [int(v) for v in rng.integers(0, 8, m)]
+            full = [[(int(rng.integers(0, 9)), 0 if k == 0 else int(rng.integers(1, 20)), np.array([[j, k, 0]]))
+                     for k in range(int(rng.integers(1, 5)))] for j in range(n)]
+            moves = [(j, k) for j in range(n) for k in range(1, len(full[j]))]
+            pairs = {tuple(sorted(map(tuple, rng.permutation(moves)[:2].tolist())))
+                     for _ in range(int(rng.integers(0, 6)))} if len(moves) > 1 else set()
+            pairs = {p for p in pairs if p[0][0] != p[1][0]}
+
+            def check(opts, picks):
+                chosen = [(j, int(opts[j][k][2][0, 1])) for j, k in enumerate(picks) if k]
+                for p, q in pairs:
+                    if p in chosen and q in chosen:
+                        raise v4._Conflict(p[0], q[0])
+                return chosen
+
+            found, _, hit = v4._branch_and_bound(full, target, check, budget=10_000)
+            self.assertFalse(hit)
+            best = None
+            for choice in product(*[range(len(o)) for o in full]):
+                syms = [v for v in (full[j][k][0] for j, k in enumerate(choice)) if v != v4.SKIP]
+                chosen = {(j, k) for j, k in enumerate(choice) if k}
+                if syms[:m] != target or len(syms) < m or any(p in chosen and q in chosen for p, q in pairs):
+                    continue
+                cost = sum(full[j][k][1] for j, k in enumerate(choice))
+                best = cost if best is None else min(best, cost)
+            if best is None:
+                self.assertIsNone(found)
+            else:
+                self.assertIsNotNone(found)
+                self.assertEqual(found[0], best)
+
+    def test_repair_never_costs_more_and_keeps_the_channel_rules(self):
+        for key, msg in (("k-a", b"Hi"), ("k-b", b"MCStego"), (KEY, b"secret")):
+            with self.subTest(key=key, msg=msg):
+                b0, r0 = v4.embed(self.a, ORIGIN, key, msg)
+                b1, r1 = v4.embed_repair(self.a, ORIGIN, key, msg)
+                self.assertLessEqual(r1.changed_blocks, r0.changed_blocks)
+                self.assertEqual(r1.planner, "dp-repair")
+                self.assertEqual(v4.extract(b1, ORIGIN, key), msg)
+                self.assertEqual(len(v4.changed_cells(self.a, b1)), r1.changed_blocks)
+                self.assertEqual(order_sig(self.a, key), order_sig(b1, key))
+                np.testing.assert_array_equal((self.a == blk.COAL).sum((1, 2)), (b1 == blk.COAL).sum((1, 2)))
+                for old, new in r1.changes:
+                    self.assertTrue(v4._zone_clear(b1, new))
+                if r1.changed_blocks == r0.changed_blocks and r1.nonce == r0.nonce:
+                    np.testing.assert_array_equal(b0, b1)
+
+
+CACHE = Path(os.environ.get("V4_CACHE", Path(__file__).resolve().parents[1] / "runs" / "v4-extended" / "cache"))
+# Three 256x64x256 regions (Y 0-63) where the plain planner rejects a plan with colliding
+# moves and settles for a dearer nonce: (world, z, x, key, message, embed cost, repair bound).
+REPAIR_CASES = (
+    ("train-007", 0, -256, "k2", "e461a5dbef48a6db", 502, 488),
+    ("train-008", -128, 0, "k2", "2d5584e09363c63b", 454, 428),
+    ("train-008", 0, 0, "k2", "f120f819029635ad", 536, 532),
+)
+
+
+@unittest.skipUnless((CACHE / "train-008.npz").exists(), "block dumps of train worlds not available")
+class RepairRegressionTest(unittest.TestCase):
+    def test_repair_cases(self):
+        for w, z, x, key, hexmsg, plain, bound in REPAIR_CASES:
+            with self.subTest(world=w, z=z, x=x):
+                d = np.load(CACHE / f"{w}.npz")
+                org = tuple(int(v) for v in d["origin"])
+                zi, xi = z - org[1], x - org[2]
+                a = np.ascontiguousarray(d["codes"][:64, zi:zi + 256, xi:xi + 256])
+                origin, msg = (0, z, x), bytes.fromhex(hexmsg)
+                prep = v4.prepare(a, key)
+                _, r0 = v4.embed(a, origin, key, msg, _prepared=prep)
+                b, r1 = v4.embed_repair(a, origin, key, msg, _prepared=prep)
+                self.assertEqual(r0.changed_blocks, plain)
+                self.assertLessEqual(r1.changed_blocks, bound)
+                self.assertFalse(r1.budget_hit)
+                self.assertEqual(v4.extract(b, origin, key), msg)
+                self.assertEqual(len(v4.changed_cells(a, b)), r1.changed_blocks)
+                self.assertEqual([v4.shape_key(c) for c in prep[0]], [v4.shape_key(c) for c in v4.carriers(b, key)])
+                np.testing.assert_array_equal((a == blk.COAL).sum((1, 2)), (b == blk.COAL).sum((1, 2)))
 
 
 if __name__ == "__main__":

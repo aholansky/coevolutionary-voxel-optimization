@@ -9,8 +9,10 @@ For every region of a dense grid it runs the real coder (mcstego.coal_v4):
   * stores evaluator features of the cover and of the k1 stego regions (8 B and MAX)
     for E1 (analyst ML), E2 (player artefacts), E3 (x-ray per blob), E4 (statistician).
 
-Region sizes (Y, Z, X): S128h = 128x128x128 (Y 0-127), S128 = 64x128x128 (Y 0-63),
-S64 = 64x64x64 (Y 0-63); grid stride 64 in Z and X (128 regions overlap by half).
+Region sizes (Y, Z, X): S256 = 64x256x256 (Y 0-63, stride 128, the protocol area),
+S128h = 128x128x128 (Y 0-127), S128 = 64x128x128 (Y 0-63), S64 = 64x64x64 (Y 0-63);
+the last three with grid stride 64 in Z and X. V4_SIZES (space-separated) selects the
+sizes, default S256.
 
 usage: python v4_extended.py OUT_PREFIX [N_REGIONS_LIMIT]
 
@@ -29,7 +31,14 @@ import features as ft  # noqa: E402
 CACHE = os.environ.get("V4_CACHE", os.path.join(ROOT, "runs", "v4-extended", "cache"))
 WORLDS = os.environ.get("V4_WORLDS", "").split() or \
     [f"train-{i:03d}" for i in range(1, 9)] + ["validation-001", "validation-002"]
-SIZES = {"S128h": (128, 128, 64), "S128": (64, 128, 64), "S64": (64, 64, 64)}  # (height, side, stride)
+ALL_SIZES = {"S256": (64, 256, 128),  # protocol area (docs/PROTOKOL.md), 9 regions per world
+             "S128h": (128, 128, 64), "S128": (64, 128, 64), "S64": (64, 64, 64)}  # (height, side, stride)
+# V4_SIZES picks the sizes of a run; the default is the protocol area. The tables v41_* and ext30_*
+# were made with V4_SIZES="S128h S128 S64".
+SIZE_NAMES = os.environ.get("V4_SIZES", "S256").split()
+if not SIZE_NAMES or any(n not in ALL_SIZES for n in SIZE_NAMES):
+    raise SystemExit(f"V4_SIZES must name sizes from {sorted(ALL_SIZES)}")
+SIZES = {n: ALL_SIZES[n] for n in SIZE_NAMES}
 KEYS = ["k1", "k2", "k3"]
 PAYLOADS = [4, 8, 16]
 
@@ -105,7 +114,12 @@ def run_region(args):
                 row.update(fits=False, t_embed=time.perf_counter() - t); coder.append(row); continue
             row.update(fits=True, t_embed=time.perf_counter() - t, nonce=rep.nonce, used=rep.used,
                        skips=rep.skips, changed=rep.changed_blocks, moved=rep.moved_blobs)
-            t = time.perf_counter(); out = v4.extract(b, origin, key); row["t_extract"] = time.perf_counter() - t
+            t = time.perf_counter()
+            try:
+                out = v4.extract(b, origin, key); row["decode_error"] = False
+            except ValueError:  # recorded as a failed read instead of stopping the run
+                out = None; row["decode_error"] = True
+            row["t_extract"] = time.perf_counter() - t
             row["decoded"] = out == msg
             try:
                 v4.extract(b, origin, "wrong-" + key); row["wrong_key_rejected"] = False

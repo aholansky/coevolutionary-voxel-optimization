@@ -23,7 +23,7 @@ class WorldgenSeedTests(unittest.TestCase):
         registry = load_public_registry(
             PROJECT_ROOT / "config" / "seeds.public.json",
             expected_cohort_id="pilot-mc-1.21.5-v1",
-            expected_counts={"train": 8, "validation": 2, "test": 3},
+            expected_counts={"train": 8, "validation": 2, "test": 13},
         )
 
         public_seeds = [entry.seed for entry in registry.train + registry.validation]

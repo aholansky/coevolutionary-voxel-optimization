@@ -32,6 +32,13 @@ Frame
     changed blocks; the receiver tries the same nonces and accepts the first frame
     whose length fits and whose CRC matches.
 
+Planners
+    ``embed`` plans each nonce with a dynamic programme over independent choices per
+    carrier and rejects a plan in which two moved blobs collide (exact for independent
+    choices, not for the whole procedure). ``embed_repair`` repairs such plans by branch
+    and bound and is exact for the whole procedure unless its budget is reached. Both
+    write messages that ``extract`` reads; the channel is the same.
+
 Why the receiver finds the same carriers: a state change keeps the blob's shape,
 size and Y, keeps its shell all stone and inside the margin, and only turns its own
 old cells or stone into stone/coal, and no other coal lies within distance 2 of the
@@ -80,6 +87,9 @@ class EmbedReport:
     changed_blocks: int
     moved_blobs: int
     changes: list = field(default_factory=list)  # (old_cells, new_cells) per moved blob
+    planner: str = "dp"          # "dp" (plan rejected on conflict) or "dp-repair"
+    dp_calls: int = 0            # runs of the dynamic programme over all nonces
+    budget_hit: bool = False     # dp-repair: some nonce stopped at the re-planning budget
 
 
 # ----------------------------------------------------------------------------- geometry
@@ -168,13 +178,19 @@ def shape_key(cells: np.ndarray) -> bytes:
 
 
 def states(cells: np.ndarray) -> list[np.ndarray]:
-    """The 15 alternative positions of a blob (shifts first, then turns/mirrors)."""
+    """Distinct alternative positions of a blob (shifts first, then turns/mirrors), at most 15.
+
+    A turn or mirror of a symmetric blob can give the blob itself or the same cells as a
+    shift or as another turn; such a position is listed once (the first time it occurs).
+    """
     out = [cells + np.array(s) for s in SHIFTS]
+    seen = {frozenset(map(tuple, cells))} | {frozenset(map(tuple, n)) for n in out}
     c0 = np.round(cells.mean(0)).astype(np.int64)
-    base = set(map(tuple, cells))
     for t in _transforms(cells - c0):
         new = t + c0
-        if set(map(tuple, new)) != base:
+        k = frozenset(map(tuple, new))
+        if k not in seen:
+            seen.add(k)
             out.append(new)
     return out
 
@@ -321,30 +337,64 @@ def _plan(opts: list, target: list[int]):
     return picks
 
 
+class _Conflict(Exception):
+    """Two moved blobs of one plan come within ``CLEARANCE`` of each other."""
+
+    def __init__(self, earlier: int, later: int):
+        super().__init__(earlier, later)
+        self.earlier, self.later = earlier, later
+
+
+def _apply(a: np.ndarray, car, opts, picks):
+    """Carry out a plan in key order on a copy of ``a``.
+
+    Every option was checked against the cover. Moves of different blobs can still
+    collide: a blob may move next to the new place of a blob moved before it. Each move
+    is therefore checked again against the map with the earlier moves already made
+    (the one legality rule shared by all planners). Raises ``_Conflict`` naming the
+    two carriers; returns (stego array, [(old, new)], changed blocks) otherwise.
+    """
+    b = a.copy()
+    changes, moved, changed = [], [], 0
+    for j, (cells, o, k) in enumerate(zip(car, opts, picks)):
+        if not k:
+            continue
+        _, c, new = o[k]
+        if not allowed(b, new, cells):
+            for i, other in moved:
+                if np.abs(other[:, None, :] - new[None, :, :]).max(2).min() <= CLEARANCE:
+                    raise _Conflict(i, j)
+            raise AssertionError("move allowed on the cover but blocked by no earlier move")
+        b[tuple(cells.T)] = STONE
+        b[tuple(new.T)] = COAL
+        changes.append((cells, new))
+        moved.append((j, new))
+        changed += c
+    return b, changes, changed
+
+
+def _report(nonce, car, opts, picks, target, changes, changed, **extra) -> EmbedReport:
+    used = skips = 0
+    for o, k in zip(opts, picks):
+        if used >= len(target):
+            break
+        if o[k][0] == SKIP:
+            skips += 1
+        else:
+            used += 1
+    return EmbedReport(nonce, len(car), used, skips, changed, len(changes), changes, **extra)
+
+
 def _try_nonce(a: np.ndarray, origin, key: str, car, mvs, target: list[int], nonce: int):
     opts = [_options(key, nonce, origin, cells, mv) for cells, mv in zip(car, mvs)]
     picks = _plan(opts, target)
     if picks is None:
         return None
-    b = a.copy()
-    used = skips = changed = 0
-    changes = []
-    for cells, o, k in zip(car, opts, picks):
-        v, c, new = o[k]
-        if k:
-            # moves are planned on the cover; re-check against blobs already moved
-            if not allowed(b, new, cells):
-                return None
-            b[tuple(cells.T)] = STONE
-            b[tuple(new.T)] = COAL
-            changes.append((cells, new))
-            changed += c
-        if used < len(target):
-            if v == SKIP:
-                skips += 1
-            else:
-                used += 1
-    return b, EmbedReport(nonce, len(car), used, skips, changed, len(changes), changes)
+    try:
+        b, changes, changed = _apply(a, car, opts, picks)
+    except _Conflict:
+        return None
+    return b, _report(nonce, car, opts, picks, target, changes, changed)
 
 
 def embed(a: np.ndarray, origin, key: str, message: bytes, *, _prepared=None
@@ -361,7 +411,84 @@ def embed(a: np.ndarray, origin, key: str, message: bytes, *, _prepared=None
             best = r
     if best is None:
         raise CapacityError("no nonce fits: too few spare carriers for skips")
+    best[1].dp_calls = NONCES
     return best
+
+
+REPAIR_BUDGET = 50  # dynamic-programme runs per nonce in embed_repair
+
+
+def _branch_and_bound(full: list, target: list[int], check, budget: int, bound=None):
+    """Cheapest plan over ``full`` options that ``check`` accepts, by branch and bound.
+
+    ``check(opts, picks)`` returns a result or raises ``_Conflict(earlier, later)`` when
+    the chosen options of those two carriers cannot be taken together. The dynamic
+    programme gives the cheapest plan under the current exclusions, a lower bound for its
+    branch. On a conflict every acceptable plan lacks at least one of the two choices, so
+    the search tries both: without the earlier one (first) and without the later one.
+    Branches whose bound is not below ``bound`` or the best plan found are dropped.
+    Returns (best or None, DP runs, budget reached); best = (cost, opts, picks, result).
+    """
+    best, runs, stack = None, 0, [frozenset()]  # exclusions: (carrier, cells of the option)
+    while stack:
+        if runs >= budget:
+            return best, runs, True
+        excl = stack.pop()
+        runs += 1
+        opts = [[o for k, o in enumerate(op) if k == 0 or (j, _cells_key(o[2])) not in excl]
+                for j, op in enumerate(full)] if excl else full
+        picks = _plan(opts, target)
+        if picks is None:
+            continue
+        cost = sum(o[k][1] for o, k in zip(opts, picks))
+        limit = best[0] if best is not None else bound
+        if limit is not None and cost >= limit:
+            continue
+        try:
+            result = check(opts, picks)
+        except _Conflict as c:
+            for j in (c.later, c.earlier):  # pushed last = explored first
+                stack.append(excl | {(j, _cells_key(opts[j][picks[j]][2]))})
+            continue
+        best = (cost, opts, picks, result)
+    return best, runs, False
+
+
+def _cells_key(cells) -> frozenset:
+    return frozenset(map(tuple, cells)) if cells is not None else frozenset()
+
+
+def embed_repair(a: np.ndarray, origin, key: str, message: bytes, *, budget: int = REPAIR_BUDGET,
+                 _prepared=None) -> tuple[np.ndarray, EmbedReport]:
+    """Like ``embed``, but a plan with colliding moves is repaired instead of rejected.
+
+    For every nonce the plain ``embed`` plan is the first branch of ``_branch_and_bound``;
+    a collision of two moves (``_apply``) splits the search into "without the earlier
+    blob's chosen position" and "without the later one's", and the programme is run
+    again. Branches that cannot beat the best valid plan found so far (over all nonces)
+    are dropped, so the result never costs more than ``embed``; ties keep the lower nonce.
+
+    If no nonce reaches ``budget`` runs (``report.budget_hit`` is False), the result is
+    the cheapest valid plan over all nonces for the given carriers and allowed states.
+    """
+    car, mvs = _prepared if _prepared is not None else prepare(a, key)
+    target = frame(message)
+    if len(target) > len(car):
+        raise CapacityError(f"{len(target)} symbols needed, {len(car)} carriers")
+    best, calls, hit = None, 0, False
+    for nonce in range(NONCES):
+        full = [_options(key, nonce, origin, cells, mv) for cells, mv in zip(car, mvs)]
+        found, runs, reached = _branch_and_bound(full, target, lambda o, p: _apply(a, car, o, p), budget,
+                                                 bound=best[0] if best is not None else None)
+        calls += runs
+        hit |= reached
+        if found is not None:
+            best = (found[0], nonce, found)
+    if best is None:
+        raise CapacityError("no nonce fits: too few spare carriers for skips")
+    _, nonce, (_, opts, picks, (b, changes, changed)) = best
+    return b, _report(nonce, car, opts, picks, target, changes, changed,
+                      planner="dp-repair", dp_calls=calls, budget_hit=hit)
 
 
 def prepare(a: np.ndarray, key: str):

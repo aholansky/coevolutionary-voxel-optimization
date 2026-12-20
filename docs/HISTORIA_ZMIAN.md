@@ -71,6 +71,12 @@ Wszystkie światy to Minecraft Java 1.21.5 z zamrożonego toolchainu (`docs/WORL
 - **Pomiar (te same 30 światów).** 15 366 zapisów, wszystkie odczytane. Zły klucz odrzucony w 15 365 przypadkach; jeden to kolizja CRC-16. MAXFIT: 128×128×128 10,2 B (mediana 7), 128×64×128 4,7 B, 64³ 0,1 B. E1 LR 0,507–0,514, nierównowaga węgiel–kamień–węgiel 0,00. E2 = E4 = 0,500. E3 0,504–0,589 (najwyżej przy 128×128×128 i 8 B; hipoteza: efekt wyboru najtańszych skupisk, kontrola dla v4.1 niewykonana).
 - **Koszt poprawki.** Pojemność spadła o około jedną czwartą.
 
+## Etap 6: protokół porównania i niezależna kontrola
+
+- **Obszar i protokół (2026-12-20).** Obszar 256×64×256, Y 0–63, 9 obszarów na świat; `docs/PROTOKOL.md`.
+- **Kontrola kodu i 216 prób (8 światów `train`, S256, 8 B, k1–k3).** 209 zapisów, wszystkie odczytane. Planer DP okazał się optymalny tylko przy niezależnych wyborach: przy kolizji dwóch przesuniętych skupisk odrzucał cały nonce. W 20 próbach wystąpił taki konflikt, w 3 istniał tańszy poprawny plan (502 → 488, 454 → 428, 536 → 532 bloków).
+- **Zmiany (protokół 1.1).** Nowy planer `embed_repair` (podział i ograniczenia na konfliktach) jako osobny punkt odniesienia obok dotychczasowego DP; lista stanów bez powtórzeń (wyniki DP bez zmian bit w bit); wspólna funkcja legalności ruchu; tabela prób z tymi samymi bajtami dla k1–k3; D_skupiska uczone na parach przed/po ruchu; λ = 0,5 ustalone z góry; kontrola, czy detektor stabilnie rozróżnia plany o równym koszcie, przed treningiem PPO; zobowiązania dla 10 dodatkowych światów testowych.
+
 ## Otwarte sprawy
 
 - Suma kontrolna ramki: zostaje CRC-16 (decyzja 2026-12-19). Ograniczenie: zły klucz daje losowe bajty w około 1 na 4000 odczytów, a dobry klucz błędny odczyt w do około 1 na 10 000 wiadomości (`docs/PRZEGLAD_KODU.md`, punkt 1).
