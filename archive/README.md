@@ -14,9 +14,9 @@ Tu leżą wcześniejsze etapy projektu. Nie są częścią bieżącego pakietu i
 Pliki przeniesiono bez zmian treści, więc ich importy i ścieżki odpowiadają dawnemu układowi (np. `from mcstego import coal_v3`, `src/mcstego/rl_env.py`). Aby uruchomić je dokładnie w tamtym stanie, najprościej zrobić osobną kopię roboczą z commita sprzed porządków:
 
 ```bash
-git worktree add ../mcstego-przed-porzadkami fc61a0e
+git worktree add ../mcstego-przed-porzadkami 134a316
 cd ../mcstego-przed-porzadkami
 python -m unittest discover -s tests -v
 ```
 
-Skrypty w `porownanie-metod/` mają wpisane ścieżki do danych (`SRC`, `CACHE` na początku `stego_variants.py`); przed uruchomieniem trzeba je wskazać na `src/` z commita `fc61a0e` i na zrzuty w `runs/`.
+Skrypty w `porownanie-metod/` mają wpisane ścieżki do danych (`SRC`, `CACHE` na początku `stego_variants.py`); przed uruchomieniem trzeba je wskazać na `src/` z commita `134a316` i na zrzuty w `runs/`.

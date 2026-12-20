@@ -1,6 +1,6 @@
 # Historia zmian metody ukrywania
 
-Dokument opisuje, jak doszło do obecnej metody (kanał ROT+V2h, w tej historii oznaczony jako v4.1; w kodzie i nazwach plików występuje bez numeru wersji): co zmieniano, dlaczego i co pokazały pomiary na każdym etapie. Pomiary są oddzielone od hipotez. Kod i wyniki wcześniejszych etapów są w `archive/`, a stan repozytorium sprzed porządków w commicie `fc61a0e`.
+Dokument opisuje, jak doszło do obecnej metody (kanał ROT+V2h, w tej historii oznaczony jako v4.1; w kodzie i nazwach plików występuje bez numeru wersji): co zmieniano, dlaczego i co pokazały pomiary na każdym etapie. Pomiary są oddzielone od hipotez. Kod i wyniki wcześniejszych etapów są w `archive/`, a stan repozytorium sprzed porządków w commicie `134a316`.
 
 Wszystkie światy to Minecraft Java 1.21.5 z zamrożonego toolchainu (`docs/WORLD_GENERATION.md`). Split `test` (13 światów: 3 + 10 zarejestrowanych 2026-12-20) nie został wygenerowany ani użyty.
 
@@ -12,7 +12,7 @@ Wszystkie światy to Minecraft Java 1.21.5 z zamrożonego toolchainu (`docs/WORL
 | 1 | v1, v2 | parzystość liczby rud w grupach 4 bloków | nadawca może wybierać zmiany; PPO nie pokonał prostych metod | `archive/v1-v2-parzystosc-rl/` |
 | 2 | v3, v3.1 | zamiana węgla z kamieniem w parach sąsiednich bloków | poprawny odczyt, ale łatwo wykrywalny (AUC do 0,96) | `archive/v3-pary-wegla/` |
 | 3 | porównanie metod | 14 metod, 5 oceniających | całe skupiska przesuwane lub obracane są niewykrywalne | `archive/porownanie-metod/` |
-| 4 | v4.0 | przesunięcie lub obrót całego zakopanego skupiska | poprawne na 30 światach; słaby sygnał E1 | commit `fc61a0e`, `archive/test-rozszerzony-v4/results/ext30_*` |
+| 4 | v4.0 | przesunięcie lub obrót całego zakopanego skupiska | poprawne na 30 światach; słaby sygnał E1 | commit `134a316`, `archive/test-rozszerzony-v4/results/ext30_*` |
 | 5 | v4.1 | jak v4.0 + odstęp 2 bloków od innego węgla, krótsza ramka | sygnał E1 usunięty; obecna metoda | `src/mcstego/coal.py` (do 2026-12-20 `coal_v4.py`), `archive/test-rozszerzony-v4/results/v41_*` |
 
 ## Etap 0: B0, baseline z pracy inżynierskiej
