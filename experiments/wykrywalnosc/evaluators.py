@@ -1,4 +1,4 @@
-"""Column groups and the unsupervised player score (E2) used by ``v4_eval.py``.
+"""Column groups and the unsupervised player score (E2) used by ``summarize.py``.
 
 E1 analyst  : ML on local, shape and context features of a region (LR, GB; leave-one-world-out)
 E2 player   : unsupervised count of things a person notices while mining (no training)

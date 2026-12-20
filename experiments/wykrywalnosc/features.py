@@ -1,8 +1,8 @@
-"""Features and evaluator measurements for the v4 extended test.
+"""Features and evaluator measurements for the detectability test (run.py).
 
 Region features (E1 analyst), absolute frequencies (E4 statistician), artefact counts
 (E2 player) and per-blob features (E3 x-ray). The feature names and formulas are those
-of the method-comparison rounds, so the v4.0 and v4.1 tables are directly comparable.
+of the method-comparison rounds, so all result tables are directly comparable.
 Requires NumPy and SciPy.
 """
 import numpy as np

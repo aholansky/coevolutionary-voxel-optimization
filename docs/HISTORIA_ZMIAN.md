@@ -1,8 +1,8 @@
 # Historia zmian metody ukrywania
 
-Dokument opisuje, jak doszło do obecnej metody (kanał v4.1, ROT+V2h): co zmieniano, dlaczego i co pokazały pomiary na każdym etapie. Pomiary są oddzielone od hipotez. Kod i wyniki wcześniejszych etapów są w `archive/`, a stan repozytorium sprzed porządków w commicie `fc61a0e` na gałęzi `porzadek-v4.1`.
+Dokument opisuje, jak doszło do obecnej metody (kanał ROT+V2h, w tej historii oznaczony jako v4.1; w kodzie i nazwach plików występuje bez numeru wersji): co zmieniano, dlaczego i co pokazały pomiary na każdym etapie. Pomiary są oddzielone od hipotez. Kod i wyniki wcześniejszych etapów są w `archive/`, a stan repozytorium sprzed porządków w commicie `fc61a0e`.
 
-Wszystkie światy to Minecraft Java 1.21.5 z zamrożonego toolchainu (`docs/WORLD_GENERATION.md`). Split `test` (3 światy) nie został wygenerowany ani użyty.
+Wszystkie światy to Minecraft Java 1.21.5 z zamrożonego toolchainu (`docs/WORLD_GENERATION.md`). Split `test` (13 światów: 3 + 10 zarejestrowanych 2026-12-20) nie został wygenerowany ani użyty.
 
 ## Spis etapów
 
@@ -12,8 +12,8 @@ Wszystkie światy to Minecraft Java 1.21.5 z zamrożonego toolchainu (`docs/WORL
 | 1 | v1, v2 | parzystość liczby rud w grupach 4 bloków | nadawca może wybierać zmiany; PPO nie pokonał prostych metod | `archive/v1-v2-parzystosc-rl/` |
 | 2 | v3, v3.1 | zamiana węgla z kamieniem w parach sąsiednich bloków | poprawny odczyt, ale łatwo wykrywalny (AUC do 0,96) | `archive/v3-pary-wegla/` |
 | 3 | porównanie metod | 14 metod, 5 oceniających | całe skupiska przesuwane lub obracane są niewykrywalne | `archive/porownanie-metod/` |
-| 4 | v4.0 | przesunięcie lub obrót całego zakopanego skupiska | poprawne na 30 światach; słaby sygnał E1 | commit `fc61a0e`, `experiments/v4_extended/results/ext30_*` |
-| 5 | v4.1 | jak v4.0 + odstęp 2 bloków od innego węgla, krótsza ramka | sygnał E1 usunięty; obecna metoda | `src/mcstego/coal_v4.py` |
+| 4 | v4.0 | przesunięcie lub obrót całego zakopanego skupiska | poprawne na 30 światach; słaby sygnał E1 | commit `fc61a0e`, `archive/test-rozszerzony-v4/results/ext30_*` |
+| 5 | v4.1 | jak v4.0 + odstęp 2 bloków od innego węgla, krótsza ramka | sygnał E1 usunięty; obecna metoda | `src/mcstego/coal.py` (do 2026-12-20 `coal_v4.py`), `archive/test-rozszerzony-v4/results/v41_*` |
 
 ## Etap 0: B0, baseline z pracy inżynierskiej
 
@@ -76,9 +76,9 @@ Wszystkie światy to Minecraft Java 1.21.5 z zamrożonego toolchainu (`docs/WORL
 - **Obszar i protokół (2026-12-20).** Obszar 256×64×256, Y 0–63, 9 obszarów na świat; `docs/PROTOKOL.md`.
 - **Kontrola kodu i 216 prób (8 światów `train`, S256, 8 B, k1–k3).** 209 zapisów, wszystkie odczytane. Planer DP okazał się optymalny tylko przy niezależnych wyborach: przy kolizji dwóch przesuniętych skupisk odrzucał cały nonce. W 20 próbach wystąpił taki konflikt, w 3 istniał tańszy poprawny plan (502 → 488, 454 → 428, 536 → 532 bloków).
 - **Zmiany (protokół 1.1).** Nowy planer `embed_repair` (podział i ograniczenia na konfliktach) jako osobny punkt odniesienia obok dotychczasowego DP; lista stanów bez powtórzeń (wyniki DP bez zmian bit w bit); wspólna funkcja legalności ruchu; tabela prób z tymi samymi bajtami dla k1–k3; D_skupiska uczone na parach przed/po ruchu; λ = 0,5 ustalone z góry; kontrola, czy detektor stabilnie rozróżnia plany o równym koszcie, przed treningiem PPO; zobowiązania dla 10 dodatkowych światów testowych.
+- **Porządki.** Bieżące pliki bez numerów wersji: `coal_v4.py` → `coal.py`, `docs/COAL_V4.md` → `docs/KANAL_WEGLA.md`, `experiments/v4_extended/` → `experiments/wykrywalnosc/`; tabele v4.0 i v4.1 dla mniejszych obszarów i pilot → `archive/test-rozszerzony-v4/`.
 
 ## Otwarte sprawy
 
 - Suma kontrolna ramki: zostaje CRC-16 (decyzja 2026-12-19). Ograniczenie: zły klucz daje losowe bajty w około 1 na 4000 odczytów, a dobry klucz błędny odczyt w do około 1 na 10 000 wiadomości (`docs/PRZEGLAD_KODU.md`, punkt 1).
-- Kontrola E3 dla v4.1 przy krótkich wiadomościach.
-- Wybór rozmiaru obszaru i funkcji kosztu, a potem porównanie algorytmów wyboru (greedy, beam, PPO, ewolucyjny) na kanale v4.1.
+- Porównanie algorytmów wyboru (losowy, DP, DP-naprawa, greedy, beam, algorytm ewolucyjny, PPO) według `docs/PROTOKOL.md`.

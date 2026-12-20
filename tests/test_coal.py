@@ -7,11 +7,11 @@ try:
     import numpy as np
 
     from mcstego import blocks as blk
-    from mcstego import coal_v4 as v4
+    from mcstego import coal
 except ModuleNotFoundError as exc:
     if exc.name != "numpy":
         raise
-    raise unittest.SkipTest("Install numpy (mcstego[rl]) to run the v4 channel tests") from exc
+    raise unittest.SkipTest("Install numpy (mcstego[rl]) to run the coal channel tests") from exc
 
 KEY = "unit-test-key"
 ORIGIN = (0, -48, -48)  # (y, z, x)
@@ -49,14 +49,14 @@ def synthetic(seed=0, blobs=260, size=96, height=48):
 
 
 def order_sig(a, key=KEY):
-    return [v4.shape_key(c) for c in v4.carriers(a, key)]
+    return [coal.shape_key(c) for c in coal.carriers(a, key)]
 
 
-class CoalV4Test(unittest.TestCase):
+class CoalChannelTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.a = synthetic()
-        cls.car = v4.carriers(cls.a, KEY)
+        cls.car = coal.carriers(cls.a, KEY)
 
     def test_enough_carriers_in_synthetic_cover(self):
         self.assertGreater(len(self.car), 40)
@@ -64,50 +64,50 @@ class CoalV4Test(unittest.TestCase):
     def test_round_trip_several_messages_and_keys(self):
         for key, msg in (("k-a", b"Hi"), ("k-b", b"MCStego"), (KEY, b"")):
             with self.subTest(key=key, msg=msg):
-                b, rep = v4.embed(self.a, ORIGIN, key, msg)
-                self.assertEqual(v4.extract(b, ORIGIN, key), msg)
-                self.assertGreaterEqual(rep.used, len(v4.frame(msg)))
+                b, rep = coal.embed(self.a, ORIGIN, key, msg)
+                self.assertEqual(coal.extract(b, ORIGIN, key), msg)
+                self.assertGreaterEqual(rep.used, len(coal.frame(msg)))
 
     def test_cover_and_carriers_unchanged_in_shape_count_and_order(self):
-        b, rep = v4.embed(self.a, ORIGIN, KEY, b"MCStego")
+        b, rep = coal.embed(self.a, ORIGIN, KEY, b"MCStego")
         self.assertGreater(rep.moved_blobs, 0)
         self.assertEqual(order_sig(self.a), order_sig(b))
         # same coal count in every Y layer (blobs keep their Y and shape)
         np.testing.assert_array_equal((self.a == blk.COAL).sum((1, 2)), (b == blk.COAL).sum((1, 2)))
 
     def test_changes_are_coal_stone_only_and_new_shells_are_stone(self):
-        b, rep = v4.embed(self.a, ORIGIN, KEY, b"MCStego")
-        diff = v4.changed_cells(self.a, b)
+        b, rep = coal.embed(self.a, ORIGIN, KEY, b"MCStego")
+        diff = coal.changed_cells(self.a, b)
         self.assertEqual(len(diff), rep.changed_blocks)
         for old, new in rep.changes:
             self.assertTrue(np.all(b[tuple(new.T)] == blk.COAL))
-            shell = v4._shell(new, b.shape)
+            shell = coal._shell(new, b.shape)
             self.assertTrue(all(b[c] == blk.STONE for c in shell))
             # every changed cell and its face neighbours were stone or coal in the cover
             for c in map(tuple, np.concatenate([old, new])):
-                for d in v4.FACES:
+                for d in coal.FACES:
                     n = tuple(np.add(c, d))
                     self.assertIn(int(self.a[n]), (blk.STONE, blk.COAL))
 
     def test_wrong_key_and_plain_cover_fail(self):
-        b, _ = v4.embed(self.a, ORIGIN, KEY, b"secret")
+        b, _ = coal.embed(self.a, ORIGIN, KEY, b"secret")
         with self.assertRaises(ValueError):
-            v4.extract(b, ORIGIN, "another-key")
+            coal.extract(b, ORIGIN, "another-key")
         with self.assertRaises(ValueError):
-            v4.extract(b, (0, 0, 0), KEY)  # wrong origin changes every symbol
+            coal.extract(b, (0, 0, 0), KEY)  # wrong origin changes every symbol
 
     def test_capacity_error_for_too_long_message(self):
-        with self.assertRaises(v4.CapacityError):
-            v4.embed(self.a, ORIGIN, KEY, bytes(len(self.car)))
-        n = v4.max_message_bytes(self.a, ORIGIN, KEY, trials=1)
+        with self.assertRaises(coal.CapacityError):
+            coal.embed(self.a, ORIGIN, KEY, bytes(len(self.car)))
+        n = coal.max_message_bytes(self.a, ORIGIN, KEY, trials=1)
         self.assertGreater(n, 0)
         self.assertLessEqual(n, len(self.car) * 3 // 8 - 3)
 
     def test_states_keep_shape_key(self):
         for cells in self.car[:10]:
-            k = v4.shape_key(cells)
-            for s in v4.states(cells):
-                self.assertEqual(v4.shape_key(s), k)
+            k = coal.shape_key(cells)
+            for s in coal.states(cells):
+                self.assertEqual(coal.shape_key(s), k)
                 self.assertEqual(sorted(s[:, 0]), sorted(cells[:, 0]))  # Y unchanged
 
     def test_non_carriers(self):
@@ -115,20 +115,20 @@ class CoalV4Test(unittest.TestCase):
         blob = [(10, 10, 10), (10, 10, 11), (10, 11, 10), (11, 10, 10), (10, 10, 12), (10, 12, 10)]
         for c in blob:
             a[c] = blk.COAL
-        self.assertEqual(len(v4.carriers(a, KEY)), 1)
+        self.assertEqual(len(coal.carriers(a, KEY)), 1)
         b = a.copy(); b[9, 10, 10] = blk.GRANITE  # foreign block in the shell
-        self.assertEqual(v4.carriers(b, KEY), [])
+        self.assertEqual(coal.carriers(b, KEY), [])
         b = a.copy(); b[10, 10, 10] = blk.DEEP_COAL  # deepslate ore in the blob
-        self.assertEqual(v4.carriers(b, KEY), [])
+        self.assertEqual(coal.carriers(b, KEY), [])
         b = a.copy(); b[(10, 10, 10)] = blk.STONE; b[(10, 10, 11)] = blk.STONE  # too small / split
-        self.assertEqual(v4.carriers(b, KEY), [])
+        self.assertEqual(coal.carriers(b, KEY), [])
         b = np.roll(a, -9, axis=2)  # now x = 1..3: inside the margin of 2
-        self.assertEqual(v4.carriers(b, KEY), [])
+        self.assertEqual(coal.carriers(b, KEY), [])
         # two copies of the same shape: both excluded
         b = a.copy()
         for y, z, x in blob:
             b[y, z, x + 7] = blk.COAL
-        self.assertEqual(v4.carriers(b, KEY), [])
+        self.assertEqual(coal.carriers(b, KEY), [])
 
     def test_clearance_rule(self):
         a = np.full((20, 24, 24), blk.STONE, dtype=np.uint8)
@@ -141,24 +141,24 @@ class CoalV4Test(unittest.TestCase):
                           ((10, 10, 15), True)):   # distance 3: fine
             with self.subTest(other=other):
                 b = a.copy(); b[other] = blk.COAL
-                self.assertEqual(len(v4.carriers(b, KEY)), int(ok))
+                self.assertEqual(len(coal.carriers(b, KEY)), int(ok))
 
     def test_moved_blobs_keep_clearance(self):
-        b, rep = v4.embed(self.a, ORIGIN, KEY, b"MCStego")
+        b, rep = coal.embed(self.a, ORIGIN, KEY, b"MCStego")
         for old, new in rep.changes:
-            self.assertTrue(v4._zone_clear(b, new))
-            self.assertTrue(v4._zone_clear(self.a, old))
+            self.assertTrue(coal._zone_clear(b, new))
+            self.assertTrue(coal._zone_clear(self.a, old))
 
     def test_frame_length_encoding(self):
         for n, head in ((0, 1), (5, 1), (127, 1), (128, 2), (300, 2)):
             with self.subTest(n=n):
-                syms = v4.frame(bytes(n))
-                self.assertEqual(len(syms), v4._symbols_needed(n))
+                syms = coal.frame(bytes(n))
+                self.assertEqual(len(syms), coal._symbols_needed(n))
                 bits = "".join(f"{v:03b}" for v in syms)
                 self.assertEqual(bits[0], "0" if head == 1 else "1")
                 self.assertTrue(8 * (head + n + 2) <= len(bits) < 8 * (head + n + 2) + 3)
         with self.assertRaises(ValueError):
-            v4.frame(bytes(0x8000))
+            coal.frame(bytes(0x8000))
 
     def test_plan_is_optimal_on_small_instances(self):
         rng = np.random.default_rng(3)
@@ -167,11 +167,11 @@ class CoalV4Test(unittest.TestCase):
             target = [int(v) for v in rng.integers(0, 8, m)]
             opts = [[(int(rng.integers(0, 9)), 0 if k == 0 else int(rng.integers(1, 20)), None)
                      for k in range(int(rng.integers(1, 4)))] for _ in range(n)]
-            picks = v4._plan(opts, target)
+            picks = coal._plan(opts, target)
             best = None
             for choice in product(*[range(len(o)) for o in opts]):
                 vals = [opts[j][k][0] for j, k in enumerate(choice)]
-                syms = [v for v in vals if v != v4.SKIP]
+                syms = [v for v in vals if v != coal.SKIP]
                 cost = sum(opts[j][k][1] for j, k in enumerate(choice))
                 if syms[:m] == target and len(syms) >= m:
                     # carriers after the last used symbol must stay as they are (cost 0)
@@ -183,11 +183,11 @@ class CoalV4Test(unittest.TestCase):
                 self.assertEqual(sum(opts[j][k][1] for j, k in enumerate(picks)), best)
 
     def test_crc16_ccitt_false_check_value(self):
-        self.assertEqual(v4.crc16(b"123456789"), 0x29B1)
+        self.assertEqual(coal.crc16(b"123456789"), 0x29B1)
 
     def test_states_are_distinct_and_differ_from_the_blob(self):
         for cells in self.car:
-            keys = [frozenset(map(tuple, s)) for s in v4.states(cells)]
+            keys = [frozenset(map(tuple, s)) for s in coal.states(cells)]
             self.assertEqual(len(keys), len(set(keys)))
             self.assertNotIn(frozenset(map(tuple, cells)), keys)
 
@@ -207,14 +207,14 @@ class CoalV4Test(unittest.TestCase):
                 chosen = [(j, int(opts[j][k][2][0, 1])) for j, k in enumerate(picks) if k]
                 for p, q in pairs:
                     if p in chosen and q in chosen:
-                        raise v4._Conflict(p[0], q[0])
+                        raise coal._Conflict(p[0], q[0])
                 return chosen
 
-            found, _, hit = v4._branch_and_bound(full, target, check, budget=10_000)
+            found, _, hit = coal._branch_and_bound(full, target, check, budget=10_000)
             self.assertFalse(hit)
             best = None
             for choice in product(*[range(len(o)) for o in full]):
-                syms = [v for v in (full[j][k][0] for j, k in enumerate(choice)) if v != v4.SKIP]
+                syms = [v for v in (full[j][k][0] for j, k in enumerate(choice)) if v != coal.SKIP]
                 chosen = {(j, k) for j, k in enumerate(choice) if k}
                 if syms[:m] != target or len(syms) < m or any(p in chosen and q in chosen for p, q in pairs):
                     continue
@@ -229,21 +229,21 @@ class CoalV4Test(unittest.TestCase):
     def test_repair_never_costs_more_and_keeps_the_channel_rules(self):
         for key, msg in (("k-a", b"Hi"), ("k-b", b"MCStego"), (KEY, b"secret")):
             with self.subTest(key=key, msg=msg):
-                b0, r0 = v4.embed(self.a, ORIGIN, key, msg)
-                b1, r1 = v4.embed_repair(self.a, ORIGIN, key, msg)
+                b0, r0 = coal.embed(self.a, ORIGIN, key, msg)
+                b1, r1 = coal.embed_repair(self.a, ORIGIN, key, msg)
                 self.assertLessEqual(r1.changed_blocks, r0.changed_blocks)
                 self.assertEqual(r1.planner, "dp-repair")
-                self.assertEqual(v4.extract(b1, ORIGIN, key), msg)
-                self.assertEqual(len(v4.changed_cells(self.a, b1)), r1.changed_blocks)
+                self.assertEqual(coal.extract(b1, ORIGIN, key), msg)
+                self.assertEqual(len(coal.changed_cells(self.a, b1)), r1.changed_blocks)
                 self.assertEqual(order_sig(self.a, key), order_sig(b1, key))
                 np.testing.assert_array_equal((self.a == blk.COAL).sum((1, 2)), (b1 == blk.COAL).sum((1, 2)))
                 for old, new in r1.changes:
-                    self.assertTrue(v4._zone_clear(b1, new))
+                    self.assertTrue(coal._zone_clear(b1, new))
                 if r1.changed_blocks == r0.changed_blocks and r1.nonce == r0.nonce:
                     np.testing.assert_array_equal(b0, b1)
 
 
-CACHE = Path(os.environ.get("V4_CACHE", Path(__file__).resolve().parents[1] / "runs" / "v4-extended" / "cache"))
+CACHE = Path(os.environ.get("MCSTEGO_CACHE", Path(__file__).resolve().parents[1] / "runs" / "cache"))
 # Three 256x64x256 regions (Y 0-63) where the plain planner rejects a plan with colliding
 # moves and settles for a dearer nonce: (world, z, x, key, message, embed cost, repair bound).
 REPAIR_CASES = (
@@ -263,15 +263,15 @@ class RepairRegressionTest(unittest.TestCase):
                 zi, xi = z - org[1], x - org[2]
                 a = np.ascontiguousarray(d["codes"][:64, zi:zi + 256, xi:xi + 256])
                 origin, msg = (0, z, x), bytes.fromhex(hexmsg)
-                prep = v4.prepare(a, key)
-                _, r0 = v4.embed(a, origin, key, msg, _prepared=prep)
-                b, r1 = v4.embed_repair(a, origin, key, msg, _prepared=prep)
+                prep = coal.prepare(a, key)
+                _, r0 = coal.embed(a, origin, key, msg, _prepared=prep)
+                b, r1 = coal.embed_repair(a, origin, key, msg, _prepared=prep)
                 self.assertEqual(r0.changed_blocks, plain)
                 self.assertLessEqual(r1.changed_blocks, bound)
                 self.assertFalse(r1.budget_hit)
-                self.assertEqual(v4.extract(b, origin, key), msg)
-                self.assertEqual(len(v4.changed_cells(a, b)), r1.changed_blocks)
-                self.assertEqual([v4.shape_key(c) for c in prep[0]], [v4.shape_key(c) for c in v4.carriers(b, key)])
+                self.assertEqual(coal.extract(b, origin, key), msg)
+                self.assertEqual(len(coal.changed_cells(a, b)), r1.changed_blocks)
+                self.assertEqual([coal.shape_key(c) for c in prep[0]], [coal.shape_key(c) for c in coal.carriers(b, key)])
                 np.testing.assert_array_equal((a == blk.COAL).sum((1, 2)), (b == blk.COAL).sum((1, 2)))
 
 

@@ -4,9 +4,10 @@ Tu leżą wcześniejsze etapy projektu. Nie są częścią bieżącego pakietu i
 
 | Katalog | Co zawiera | Zastąpione przez |
 |---|---|---|
-| `v1-v2-parzystosc-rl/` | kanały parzystości `voxel-parity-v1` i `v2`, koszt okien 8³, sampler kostek 32³, środowisko Gymnasium i pilotaż PPO, ich testy, skrypty i opisy | kanał v4.1; środowisko RL do przebudowy na v4.1 |
-| `v3-pary-wegla/` | kanał v3.1 (zamiany w parach), pilot v3, pomiar węgla na 8 światach (`pomiary_wegla/`), próba przesuwania skupisk pod v3 (`porownanie_wegla/`), porównanie obszarów 64³ i 128×64×128 (`porownanie-rozmiarow/`) | kanał v4.1 |
-| `porownanie-metod/` | runda 1 (warianty V0–V5, uniwersalny detektor) i runda 2 (14 metod, oceniający E1–E5) z tabelami wyników | `experiments/v4_extended/` (te same oceniający dla v4) |
+| `v1-v2-parzystosc-rl/` | kanały parzystości `voxel-parity-v1` i `v2`, koszt okien 8³, sampler kostek 32³, środowisko Gymnasium i pilotaż PPO, ich testy, skrypty i opisy | kanał `coal.py`; środowisko RL do przebudowy na ten kanał |
+| `v3-pary-wegla/` | kanał v3.1 (zamiany w parach), pilot v3, pomiar węgla na 8 światach (`pomiary_wegla/`), próba przesuwania skupisk pod v3 (`porownanie_wegla/`), porównanie obszarów 64³ i 128×64×128 (`porownanie-rozmiarow/`) | kanał `coal.py` |
+| `porownanie-metod/` | runda 1 (warianty V0–V5, uniwersalny detektor) i runda 2 (14 metod, oceniający E1–E5) z tabelami wyników | `experiments/wykrywalnosc/` (ci sami oceniający) |
+| `test-rozszerzony-v4/` | tabele v4.0 (`ext30_*`, `e3_control_auc.csv`) i v4.1 (`v41_*`) dla obszarów 128×64×128, 128³ i 64³ na 30 światach oraz dawny skrypt pilota | `experiments/wykrywalnosc/` (obszar 256×64×256) i `experiments/protokol/` |
 
 ## Jak uruchomić archiwalny kod
 

@@ -1,9 +1,9 @@
-"""Summaries of the extended v4 test: coder statistics (E5) and the four detectors E1-E4.
+"""Summaries of run.py: coder statistics (cost measures) and the four evaluators E1-E4.
 
 Regions of one size overlap (grid stride 64), so the 95% intervals are bootstrapped over
 whole worlds (cluster bootstrap), not over regions. Detectors are trained leave-one-world-out.
 
-usage: python v4_eval.py PREFIX   (reads PREFIX_coder.csv, PREFIX_regions.csv, PREFIX_blobs.csv)
+usage: python summarize.py PREFIX   (reads PREFIX_coder.csv, PREFIX_regions.csv, PREFIX_blobs.csv)
 """
 import os, sys, warnings
 import numpy as np, pandas as pd
@@ -20,7 +20,7 @@ def _auc(y, s, unit):
 
 
 def ml(R, pay, cols, model):
-    st = R[(R.method == "v4") & (R.payload == pay) & (R.infeasible == False)]  # noqa: E712
+    st = R[(R.method == "stego") & (R.payload == pay) & (R.infeasible == False)]  # noqa: E712
     cov = R[R.method == "cover"].merge(st[["world", "z", "x"]], on=["world", "z", "x"])
     d = pd.concat([cov.assign(y=0), st.assign(y=1)], ignore_index=True)
     X = d[cols].fillna(0).to_numpy(float); y = d.y.to_numpy()
@@ -30,7 +30,7 @@ def ml(R, pay, cols, model):
 
 def player(R, pay):
     R = R.copy(); R["player"] = e2.player_score(R)
-    st = R[(R.method == "v4") & (R.payload == pay) & (R.infeasible == False)]  # noqa: E712
+    st = R[(R.method == "stego") & (R.payload == pay) & (R.infeasible == False)]  # noqa: E712
     cov = R[R.method == "cover"].merge(st[["world", "z", "x"]], on=["world", "z", "x"])
     d = pd.concat([cov.assign(y=0), st.assign(y=1)], ignore_index=True)
     return _auc(d.y.to_numpy(), d.player.to_numpy(), d.world.to_numpy())
@@ -38,7 +38,7 @@ def player(R, pay):
 
 def xray(B, pay, negatives="carrier"):
     """negatives="carrier": the method's own natural carriers (fair); "b5": all buried blobs >= 5."""
-    pos = B[(B.method == "v4") & (B.payload == pay)]
+    pos = B[(B.method == "stego") & (B.payload == pay)]
     if negatives == "carrier":
         neg = B[B.method == "carrier"]
     else:
@@ -51,7 +51,7 @@ def xray(B, pay, negatives="carrier"):
 
 
 def detection(R, B, sizes=None):
-    """AUC of E1-E4 per region size. ``sizes``: the sizes the run must contain (V4_SIZES)."""
+    """AUC of E1-E4 per region size. ``sizes``: the sizes the run must contain (MCSTEGO_SIZES)."""
     found = sorted(R["size"].unique())
     sizes = sizes or found
     missing = [s for s in sizes if s not in found]
@@ -61,7 +61,7 @@ def detection(R, B, sizes=None):
     for size in sizes:
         r, b = R[R["size"] == size], B[B["rsize"] == size]
         for pay in (8, 0):
-            ok = r[(r.method == "v4") & (r.payload == pay)]
+            ok = r[(r.method == "stego") & (r.payload == pay)]
             row = dict(size=size, payload="8 B" if pay else "MAXFIT", regions=len(ok),
                        stego=int((ok.infeasible == False).sum()))  # noqa: E712
             if row["stego"] < 20:
@@ -128,5 +128,5 @@ if __name__ == "__main__":
     q, w, m = capacity(C)
     q.to_csv(p + "_capacity.csv", index=False); w.to_csv(p + "_capacity_by_world.csv", index=False)
     m.to_csv(p + "_capacity_regions.csv", index=False)
-    expected = os.environ.get("V4_SIZES", "").split() or None
+    expected = os.environ.get("MCSTEGO_SIZES", "").split() or None
     detection(R, B, expected).to_csv(p + "_detection.csv", index=False)

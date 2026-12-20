@@ -1,6 +1,6 @@
 """Run planners on the trial table and record the coder outcome of every trial.
 
-Methods share one channel (mcstego.coal_v4): the same carriers, allowed states, legality
+Methods share one channel (mcstego.coal): the same carriers, allowed states, legality
 check (``_apply``) and reader. Registered now:
   dp         plain planner, a plan with colliding moves is rejected (the reference);
   dp-repair  branch-and-bound repair of such plans (exact unless the budget is reached).
@@ -17,7 +17,7 @@ MAXFIT rows: the longest prefix of the trial's message that the method fits (0 i
 the row stays in the table), found by shortening one byte at a time.
 
 usage: python run_trials.py TRIALS.csv OUT.csv [--methods dp,dp-repair] [--workers 4] [--limit N]
-Input arrays: runs/v4-extended/cache/<world>.npz (V4_CACHE overrides), see scripts/dump_codes128.py.
+Input arrays: runs/cache/<world>.npz (MCSTEGO_CACHE overrides), see scripts/dump_codes128.py.
 """
 import argparse
 import csv
@@ -31,11 +31,11 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, "src"))
-from mcstego import coal_v4 as v4  # noqa: E402
+from mcstego import coal  # noqa: E402
 from mcstego.blocks import AIR_CODE, COAL, WATER  # noqa: E402
 
-CACHE = os.environ.get("V4_CACHE", os.path.join(ROOT, "runs", "v4-extended", "cache"))
-METHODS = {"dp": v4.embed, "dp-repair": v4.embed_repair}
+CACHE = os.environ.get("MCSTEGO_CACHE", os.path.join(ROOT, "runs", "cache"))
+METHODS = {"dp": coal.embed, "dp-repair": coal.embed_repair}
 CHUNK = 16
 FIELDS = ["trial", "world", "z", "x", "key", "payload", "method", "bytes", "outcome", "wrong_key",
           "only_coal_stone", "carriers_invariant", "y_counts_equal", "exposed", "carriers", "used", "skips",
@@ -72,27 +72,27 @@ def measure(a, origin, key, msg, fn, prep, sig):
     t = time.perf_counter()
     try:
         b, rep = fn(a, origin, key, msg, _prepared=prep)
-    except v4.CapacityError:
+    except coal.CapacityError:
         row.update(outcome="no_capacity", t_embed=time.perf_counter() - t, carriers=len(prep[0]))
         return row, None
     row["t_embed"] = time.perf_counter() - t
     try:
-        out = v4.extract(b, origin, key)
+        out = coal.extract(b, origin, key)
         row["outcome"] = "ok" if out == msg else "decode_mismatch"
     except ValueError:
         row["outcome"] = "decode_error"
     try:
-        v4.extract(b, origin, "wrong-" + key)
+        coal.extract(b, origin, "wrong-" + key)
         row["wrong_key"] = "false_accept"
     except ValueError:
         row["wrong_key"] = "rejected"
     try:
-        v4.changed_cells(a, b)
+        coal.changed_cells(a, b)
         row["only_coal_stone"] = True
     except ValueError:
         row["only_coal_stone"] = False
     ca, cb = chunk_y_counts(a), chunk_y_counts(b)
-    row.update(carriers_invariant=[v4.shape_key(c) for c in v4.carriers(b, key)] == sig,
+    row.update(carriers_invariant=[coal.shape_key(c) for c in coal.carriers(b, key)] == sig,
                y_counts_equal=bool(np.array_equal(ca.sum((1, 2)), cb.sum((1, 2)))),
                exposed=exposed(a, b), carriers=rep.carriers, used=rep.used, skips=rep.skips,
                moved=rep.moved_blobs, changed=rep.changed_blocks,
@@ -109,8 +109,8 @@ def run_region(args):
     for t in trials:
         key = t["key"]
         if key not in preps:
-            prep = v4.prepare(a, key)
-            preps[key] = (prep, [v4.shape_key(c) for c in prep[0]])
+            prep = coal.prepare(a, key)
+            preps[key] = (prep, [coal.shape_key(c) for c in prep[0]])
         prep, sig = preps[key]
         msg = bytes.fromhex(t["msg"])
         for m in methods:

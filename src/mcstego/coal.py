@@ -1,4 +1,4 @@
-"""Coal blob channel v4 (ROT+V2h): move or turn whole buried coal blobs, in memory.
+"""Coal blob channel (ROT+V2h): move or turn whole buried coal blobs, in memory.
 
 The channel works on a dense array of block codes in [Y, Z, X] order (codes of
 ``mcstego.blocks``). It never writes a Minecraft world.
@@ -46,10 +46,6 @@ blob before or after the move. So the move enters and leaves no other blob's cle
 zone or shell, every blob keeps its carrier status, and the set of carriers and their
 shape keys are identical before and after embedding; the order depends only on the key
 and the shape key.
-
-v4.0 -> v4.1: the clearance rule (v4.0 let moves change edge/corner contacts and
-one-block gaps, which a region-level detector picked up at AUC 0.52-0.54) and a 1-byte
-length for messages below 128 bytes (frame overhead 24 instead of 32 bits).
 """
 
 from __future__ import annotations
@@ -64,7 +60,7 @@ import numpy as np
 
 from mcstego.blocks import COAL, DEEP_COAL, STONE
 
-CHANNEL_V4 = "coal-blob-v4.1-rot-v2h"
+CHANNEL = "coal-blob-rot-v2h"
 MIN_SIZE = 5
 MARGIN = 2
 CLEARANCE = 2  # no foreign coal within this Chebyshev distance of a carrier, before or after a move
@@ -561,7 +557,7 @@ def extract(a: np.ndarray, origin, key: str) -> bytes:
         msg = _read(a, origin, key, car, nonce)
         if msg is not None:
             return msg
-    raise ValueError("no valid v4 frame found")
+    raise ValueError("no valid frame found")
 
 
 def changed_cells(cover: np.ndarray, stego: np.ndarray) -> np.ndarray:
@@ -569,5 +565,5 @@ def changed_cells(cover: np.ndarray, stego: np.ndarray) -> np.ndarray:
     diff = np.argwhere(cover != stego)
     pairs = {(int(cover[tuple(c)]), int(stego[tuple(c)])) for c in diff}
     if not pairs <= {(COAL, STONE), (STONE, COAL)}:
-        raise ValueError("v4 changes must be coal_ore <-> stone only")
+        raise ValueError("changes must be coal_ore <-> stone only")
     return diff

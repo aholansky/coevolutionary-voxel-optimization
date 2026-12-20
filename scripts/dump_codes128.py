@@ -1,7 +1,7 @@
 """Dump block codes [Y, Z, X] for Y 0..127 of each world's analysis region (read-only).
 
 usage: python scripts/dump_codes128.py REPO_ROOT OUT_DIR WORLD [WORLD ...]
-example: python scripts/dump_codes128.py . runs/v4-extended/cache train-001 extended-001
+example: python scripts/dump_codes128.py . runs/cache train-001 extended-001
 """
 import sys, json
 from pathlib import Path

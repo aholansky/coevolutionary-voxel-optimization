@@ -1,4 +1,4 @@
-# Protokół badań: porównanie algorytmów ukrywania w kanale v4.1
+# Protokół badań: porównanie algorytmów ukrywania w kanale przesuwania skupisk węgla
 
 Wersja 1.1, 2026-12-20 (zmiany względem 1.0 w historii wersji na końcu). Dokument zamraża ustawienia porównania algorytmów ukrywania przed rozpoczęciem prac nad algorytmami i przed otwarciem splitu `test`. Każda późniejsza zmiana trafia na koniec dokumentu jako nowa wersja z datą, opisem i powodem. Po pierwszym użyciu splitu `test` protokołu nie wolno już zmieniać; zmiany po teście opisuje się w pracy jako analizy dodatkowe.
 
@@ -33,7 +33,7 @@ Wszystkie światy: Minecraft Java 1.21.5 z zamrożonego toolchainu (`docs/WORLD_
 - **Ewaluacja:** stała siatka w regionie świata X, Z ∈ [−256, 256), krok 128 w X i Z, czyli 9 obszarów na świat (obszary zachodzą na siebie; dlatego bootstrap jest po całych światach).
 - **Trening:** dopuszczalne obszary w losowych położeniach, wyłącznie w światach `train`.
 
-Uzasadnienie (pomiary v4.1 na 30 światach, klucz k1, MAXFIT; `experiments/v4_extended/results/`):
+Uzasadnienie (pomiary obecnego kanału na 30 światach, klucz k1, MAXFIT; `experiments/wykrywalnosc/results/` i `archive/test-rozszerzony-v4/results/`):
 
 | Obszar | Pojemność: średnia (mediana; 10. percentyl) | CV między światami | Zmiany na bit | E1 LR przy MAXFIT |
 |---|---|---|---|---|
@@ -45,14 +45,14 @@ W obszarach o wysokości 128 około 39% nośników leży w Y 64–127, a ich lic
 
 ## 4. Kanał i metody
 
-- **Kanał: v4.1 (ROT+V2h)**, `src/mcstego/coal_v4.py`, opis `docs/COAL_V4.md`. Parametry kanału (definicja nośnika, do 15 różnych stanów alternatywnych, symbol HMAC mod 9 z „pomiń”, ramka 24-bitowa z CRC-16, 16 nonce’ów) są zamrożone. Algorytmy różnią się wyłącznie tym, jak wybierają nonce i stan każdego nośnika spośród stanów dających wymagany symbol albo „pomiń”.
+- **Kanał: ROT+V2h** (w historii zmian: v4.1), `src/mcstego/coal.py`, opis `docs/KANAL_WEGLA.md`. Parametry kanału (definicja nośnika, do 15 różnych stanów alternatywnych, symbol HMAC mod 9 z „pomiń”, ramka 24-bitowa z CRC-16, 16 nonce’ów) są zamrożone. Algorytmy różnią się wyłącznie tym, jak wybierają nonce i stan każdego nośnika spośród stanów dających wymagany symbol albo „pomiń”.
 - **Wspólne zasady dla wszystkich algorytmów.** Lista stanów nośnika nie zawiera powtórzeń: stany o tym samym zbiorze bloków (np. obrót symetrycznego skupiska równy przesunięciu) liczy się raz (`states`). Legalność ruchu sprawdza jedna funkcja (`_apply`): każdy ruch jest sprawdzany na mapie z już wykonanymi wcześniejszymi ruchami, a kolizja dwóch przesuniętych skupisk wskazuje oba nośniki. Każdy algorytm kończy pełnym odczytem i kontrolą niezmienników (sekcja 7).
 - **Punkty odniesienia:**
   - *losowy dopuszczalny*: losowy stan spośród dopuszczalnych, pierwszy nonce, dla którego przypisanie istnieje;
   - *DP-zmiany* (`embed`): programowanie dynamiczne minimalizuje liczbę zmian przy niezależnych możliwościach wyboru dla poszczególnych nośników. Konflikty przestrzenne między przesuniętymi skupiskami sprawdza się po planowaniu; plan z konfliktem jest odrzucany. Procedura zwraca najtańszy zweryfikowany plan spośród 16 nonce’ów i nie gwarantuje minimum globalnego. Pozostaje punktem odniesienia, a wyniki uzyskane nim wcześniej zachowują ważność;
   - *DP-naprawa* (`embed_repair`): ta sama procedura, ale plan z konfliktem jest naprawiany metodą podziału i ograniczeń. Każdy poprawny plan nie zawiera co najmniej jednego z dwóch kolidujących wyborów, więc przeszukuje się obie gałęzie (bez wcześniejszego i bez późniejszego wyboru) i ponownie uruchamia DP. Koszt DP w gałęzi jest dolnym ograniczeniem, więc gałęzie, które nie mogą poprawić najlepszego planu, są pomijane. Budżet: 50 uruchomień DP na nonce. Jeśli żaden nonce nie wyczerpie budżetu (`budget_hit` = fałsz), wynik jest najtańszym poprawnym planem całej procedury przy danych nośnikach i stanach. Raportuje się liczbę uruchomień DP i czas;
   - *B0*: algorytm z pracy inżynierskiej w nowej wersji działającej na tablicy kodów bloków w pamięci (nowy plik; `src/mcstego/strategies/b0.py` zostaje bez zmian). B0 ma inny kanał, więc porównuje się go na poziomie kanału: te same obszary, te same wiadomości, ci sami oceniający. Wersja na tablicy kodów musi dawać te same sloty i bity co obecne B0 na wspólnym przykładzie.
-- B0 ma inny kanał, więc jego wynik pokazuje różnicę między całymi metodami i raportuje się go oddzielnie. Wkład algorytmów wyboru (w tym RL) ocenia się wyłącznie wewnątrz kanału v4.1.
+- B0 ma inny kanał, więc jego wynik pokazuje różnicę między całymi metodami i raportuje się go oddzielnie. Wkład algorytmów wyboru (w tym RL) ocenia się wyłącznie wewnątrz kanału ROT+V2h.
 - **Algorytmy porównywane:** greedy, beam search, algorytm ewolucyjny, PPO, wszystkie minimalizujące koszt J (sekcja 5) przy tym samym budżecie liczby ocen J na obszar.
 
 ## 5. Funkcja kosztu
@@ -81,12 +81,12 @@ Detektor w koszcie nie może być jedynym sprawdzianem: algorytm może nauczyć 
 - **Tabela prób.** Przed pomiarami zapisuje się raz plik `trials.csv` (`experiments/protokol/trials.py`): identyfikator próby, świat, obszar, klucz, długość, treść (hex). Każda metoda i każda kontrola (także E3) czyta wiadomości wyłącznie z tej tabeli. Treść pochodzi z licznika SHA-256 o ziarnie `(protokol-1.1, świat, z, x, długość)`, niezależnie od kolejności wierszy i innych losowań; losowanie skupisk do analizy cech ma osobny generator.
 - Długości: **8 B** (porównanie główne; mieści się w 99,0% obszarów), **16 B** (wspólna długość przy dużym obciążeniu) oraz **MAXFIT** (pojemność: najdłuższy prefiks wspólnej 128-bajtowej wiadomości, który dana metoda zmieści, szukany skracaniem o 1 B).
 - Klucze: k1, k2, k3 dla 8 i 16 B, z **tymi samymi bajtami** dla trzech kluczy w obszarze; k1 dla MAXFIT.
-- Wyniki z przebiegów przed wersją 1.1 (`experiments/v4_extended/results/`) zachowuje się bez zmian jako wyniki historyczne; porównania według wersji 1.1, także dla DP-zmiany, liczy się od nowa na tabeli prób.
+- Wyniki z przebiegów przed wersją 1.1 (`experiments/wykrywalnosc/results/`, `archive/test-rozszerzony-v4/results/`) zachowuje się bez zmian jako wyniki historyczne; porównania według wersji 1.1, także dla DP-zmiany, liczy się od nowa na tabeli prób.
 - Osadzenie, które się nie mieści, zapisuje się jako brak pojemności i nie zastępuje innym obszarem. Przy MAXFIT obszar bez zapisu ma długość 0 i pozostaje w mianowniku.
 
 ## 7. Oceniający i miary
 
-Oceniający są zdefiniowani w `experiments/v4_extended/` (`features.py`, `evaluators.py`, `detect.py`):
+Oceniający są zdefiniowani w `experiments/wykrywalnosc/` (`features.py`, `evaluators.py`, `detect.py`):
 
 | Oceniający | Co mierzy | Model |
 |---|---|---|
@@ -118,7 +118,7 @@ Miary dla każdego algorytmu (`experiments/protokol/run_trials.py` zapisuje jede
 | 8 B | 0,506 (0,502–0,510) | 0,481 | 0,500 | 0,594 (0,587–0,601) | 0,500 |
 | MAXFIT | 0,516 (0,507–0,525) | 0,476 | 0,500 | 0,502 (0,499–0,505) | 0,500 |
 
-E3 przy 8 B jest skutkiem wyboru skupisk, a nie śladu ruchu: te same skupiska przed przesunięciem, bez żadnej zmiany, dają wobec nośników 0,597, a skupisk przed ruchem i po ruchu nie da się odróżnić (0,497). Wyniki E3 interpretuje się zawsze razem z tą kontrolą (`v4_e3_control.py`). Wszystkie 2767 osadzeń, które się zmieściły (z 2969 prób dla 4, 8 i 16 B, MAX i MAXFIT), odczytano poprawnie.
+E3 przy 8 B jest skutkiem wyboru skupisk, a nie śladu ruchu: te same skupiska przed przesunięciem, bez żadnej zmiany, dają wobec nośników 0,597, a skupisk przed ruchem i po ruchu nie da się odróżnić (0,497). Wyniki E3 interpretuje się zawsze razem z tą kontrolą (`experiments/wykrywalnosc/e3_control.py`). Wszystkie 2767 osadzeń, które się zmieściły (z 2969 prób dla 4, 8 i 16 B, MAX i MAXFIT), odczytano poprawnie.
 
 ## 8. Etapy
 
@@ -139,7 +139,7 @@ Przed otwarciem testu muszą być zamrożone i zapisane w repozytorium: implemen
 
 ## 10. Znane ograniczenia
 
-- **CRC-16 w ramce.** Zły klucz może zostać przyjęty z prawdopodobieństwem około 16 · 2⁻¹⁶ ≈ 2,4 · 10⁻⁴ na odczyt (1 przypadek w 15 366 próbach w teście v4.1). Ramka zostaje bez zmian; ograniczenie opisuje `docs/PRZEGLAD_KODU.md`.
+- **CRC-16 w ramce.** Zły klucz może zostać przyjęty z prawdopodobieństwem około 16 · 2⁻¹⁶ ≈ 2,4 · 10⁻⁴ na odczyt (1 przypadek w 15 366 próbach w teście na 30 światach). Ramka zostaje bez zmian; ograniczenie opisuje `docs/PRZEGLAD_KODU.md`.
 - **Ślepa uliczka DP.** Nośnik z kilkoma dozwolonymi stanami wcześnie w kolejności klucza może uniemożliwić osadzenie dla wszystkich 16 nonce’ów mimo wielu nośników. Zależy to też od treści wiadomości (obszar train-006 z 81 nośnikami: 0 B dla jednej wiadomości, 11 B dla innej).
 - **Efekt wyboru w E3.** Planer wybiera skupiska o innych cechach niż przeciętny nośnik. Kontrola pokazuje, że to cecha wybranych skupisk, a nie ślad zmiany, ale algorytmy różniące się wyborem skupisk będą miały różne E3 z tego powodu.
 - **DP-zmiany nie jest optimum globalnym.** W 216 próbach kontrolnych (8 światów `train`, S256, 8 B, k1–k3) 20 prób miało co najmniej jeden plan z konfliktem, a w 3 próbach DP-naprawa znalazła tańszy plan: 502 → 488, 454 → 428 i 536 → 532 zmienionych bloków. Te trzy przypadki są testami regresji (`tests/test_coal_v4.py`).
@@ -147,11 +147,11 @@ Przed otwarciem testu muszą być zamrożone i zapisane w repozytorium: implemen
 
 ## 11. Odtwarzanie pomiarów z sekcji 3 i 7
 
-Wyniki dla 256×64×256 (`experiments/v4_extended/results/s256_*`) odtwarzają skrypty z `experiments/v4_extended/` z domyślnym rozmiarem S256 (`V4_SIZES`, opis w `experiments/v4_extended/README.md`). `v4_eval.py` kończy się błędem, jeśli w danych brakuje wierszy dla oczekiwanego rozmiaru. Pomiary według wersji 1.1 wykonuje `experiments/protokol/` (`trials.py`, `run_trials.py`).
+Wyniki dla 256×64×256 (`experiments/wykrywalnosc/results/s256_*`) odtwarzają skrypty z `experiments/wykrywalnosc/` z domyślnym rozmiarem S256 (`MCSTEGO_SIZES`, opis w `experiments/wykrywalnosc/README.md`). `v4_eval.py` kończy się błędem, jeśli w danych brakuje wierszy dla oczekiwanego rozmiaru. Pomiary według wersji 1.1 wykonuje `experiments/protokol/` (`trials.py`, `run_trials.py`).
 
 ## Historia wersji
 
 | Wersja | Data | Zmiana |
 |---|---|---|
 | 1.0 | 2026-12-20 | pierwsza wersja: obszar 256×64×256, koszt J, test 3 + 10 światów, B0 na tablicy kodów |
-| 1.1 | 2026-12-20 | po niezależnej kontroli kodu i 216 prób: DP-zmiany opisany jako optimum przy niezależnych wyborach, nie globalne; nowy punkt odniesienia DP-naprawa; wspólne zasady legalności i stany bez powtórzeń; D_skupiska uczone na parach przed/po ruchu; dwa warianty D; λ = 0,5 ustalone z góry (wrażliwość 0,25 i 0,75) zamiast wyboru pod algorytm ewolucyjny; kontrola rozróżniania alternatyw o równym koszcie przed PPO; tabela prób z tymi samymi bajtami dla k1–k3, 16 B jako wspólne obciążenie, MAXFIT z zerami; kategorie wyników kodera; E2 i E4 jako testy niezmienników, E5 jako miary kosztu; zamrożone modele na teście; zarejestrowane zobowiązania `test-004..013` |
+| 1.1 | 2026-12-20 | nazwy plików bez numerów wersji (`coal.py`, `experiments/wykrywalnosc/`); po niezależnej kontroli kodu i 216 prób: DP-zmiany opisany jako optimum przy niezależnych wyborach, nie globalne; nowy punkt odniesienia DP-naprawa; wspólne zasady legalności i stany bez powtórzeń; D_skupiska uczone na parach przed/po ruchu; dwa warianty D; λ = 0,5 ustalone z góry (wrażliwość 0,25 i 0,75) zamiast wyboru pod algorytm ewolucyjny; kontrola rozróżniania alternatyw o równym koszcie przed PPO; tabela prób z tymi samymi bajtami dla k1–k3, 16 B jako wspólne obciążenie, MAXFIT z zerami; kategorie wyników kodera; E2 i E4 jako testy niezmienników, E5 jako miary kosztu; zamrożone modele na teście; zarejestrowane zobowiązania `test-004..013` |
